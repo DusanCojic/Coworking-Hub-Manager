@@ -63,4 +63,29 @@ export class UserController {
             res.status(400).json({ message: error.message });
         }
     }
+
+    async getProfile(req: any, res: Response) {
+        try {
+            const userId = req.user.userId;
+            const profile = await userService.getUserProfile(userId);
+            res.status(200).json(profile);
+        } 
+        catch (error: any) {
+            res.status(404).json({ message: error.message });
+        }
+    }
+
+    async update(req: any, res: Response) {
+        try {
+            const userId = req.user.userId;
+            const result = await userService.updateProfile(userId, req.body);
+            res.status(200).json({
+                message: "Profil je uspešno ažuriran.",
+                user: result
+            });
+        }
+        catch (error: any) {
+            res.status(400).json({ message: error.message });
+        }
+    }
 }

@@ -10,5 +10,7 @@ router.post('/login', (req, res) => userController.login(req, res));
 router.post('/admin-login', (req, res) => userController.adminLogin(req, res));
 router.post('/forgot-password', (req, res) => userController.forgotPassword(req, res));
 router.post('/reset-password', (req, res) => userController.resetPassword(req, res));
+router.get('/profile', authMiddleware, (req, res) => userController.getProfile(req, res));
+router.put('/update', authMiddleware, (req, res) => userController.update(req, res));
 
 export default router;  

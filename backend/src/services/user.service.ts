@@ -141,4 +141,29 @@ export class UserService {
 
         return { message: "Lozinka je uspešno promenjena." };
     }
+
+    async getUserProfile(userId: string) {
+        const user = await UserModel.findById(userId).select('-password');
+        if (!user)
+            throw new Error("Korisnik nije pronađen.");
+        
+        return user;
+    }
+
+    async updateProfile(userId: string, updateData: any) {
+        const forbiddenFields = ['username', 'role', 'password', 'status', 'companyId'];
+        
+        forbiddenFields.forEach(field => delete updateData[field]);
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            userId,
+            { $set: updateData },
+            { new: true, runValidators: true }
+        ).select('-password');
+
+        if (!updatedUser)
+            throw new Error("Korisnik nije pronađen.");
+
+        return updatedUser;
+    }
 }
