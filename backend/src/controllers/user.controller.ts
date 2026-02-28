@@ -41,4 +41,26 @@ export class UserController {
             res.status(401).json({ message: error.message });
         }
     }
+
+    async forgotPassword(req: Request, res: Response) {
+        try {
+            const { identifier } = req.body;
+            const result = await userService.requestPasswordReset(identifier);
+            res.status(200).json(result);
+        } 
+        catch (error: any) {
+            res.status(404).json({ message: error.message });
+        }
+    }
+
+    async resetPassword(req: Request, res: Response) {
+        try {
+            const { token, newPassword } = req.body;
+            const result = await userService.resetPassword(token, newPassword);
+            res.status(200).json(result);
+        } 
+        catch (error: any) {
+            res.status(400).json({ message: error.message });
+        }
+    }
 }

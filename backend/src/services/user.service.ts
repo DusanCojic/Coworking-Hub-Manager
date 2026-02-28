@@ -62,23 +62,14 @@ export class UserService {
             throw new Error("Pogrešna lozinka.");
 
         const token = jwt.sign(
-            { 
-                userId: user._id, 
-                username: user.username, 
-                role: user.role 
-            },
+            { userId: user._id, username: user.username, role: user.role },
             JWT_SECRET,
             { expiresIn: '1h' }
         );
 
         return {
             token,
-            user: {
-                username: user.username,
-                firstName: user.firstName,
-                lastName: user.lastName,
-                role: user.role
-            }
+            user: { username: user.username, firstName: user.firstName, lastName: user.lastName, role: user.role}
         };
     }
 
@@ -95,23 +86,59 @@ export class UserService {
             throw new Error("Pogrešna lozinka.");
 
         const token = jwt.sign(
-            { 
-                userId: user._id, 
-                username: user.username, 
-                role: user.role },
+            { userId: user._id, username: user.username, role: user.role },
             JWT_SECRET,
-            { 
-                expiresIn: '4h' 
-            }
+            { expiresIn: '4h' }
         );
 
         return {
             token,
-            user: { 
-                username: user.username,
-                firstName: user.firstName,
-                lastName: user.lastName, 
-                role: user.role }
+            user: { username: user.username, firstName: user.firstName, lastName: user.lastName, role: user.role }
         };
+    }
+
+    async requestPasswordReset(identifier: string) {
+        const user = await UserModel.findOne({
+            $or: [{ username: identifier }, { email: identifier }]
+        });
+
+        if (!user)
+            throw new Error("Korisnik sa tim podacima nije pronađen.");
+
+        const resetToken = jwt.sign(
+            { userId: user._id, purpose: 'password_reset' },
+            JWT_SECRET,
+            { expiresIn: '30m' }
+        );
+
+        return {
+            message: "Link za resetovanje lozinke je generisan.",
+            resetToken: resetToken
+        };
+    }
+
+    async resetPassword(token: string, newPassword: string) {
+        let decoded: any;
+
+        try {
+            decoded = jwt.verify(token, JWT_SECRET);
+        } 
+        catch (error) {
+            throw new Error("Link za resetovanje je nevalidan ili je istekao.");
+        }
+
+        if (decoded.purpose !== 'password_reset')
+            throw new Error("Nevalidna svrha tokena.");
+
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        if (!passwordRegex.test(newPassword))
+            throw new Error("Nova lozinka nije u dobrom formatu.");
+
+        const hashedPw = this.hashPassword(newPassword);
+        const user = await UserModel.findByIdAndUpdate(decoded.userId, { password: hashedPw });
+        
+        if (!user) throw new Error("Korisnik više ne postoji.");
+
+        return { message: "Lozinka je uspešno promenjena." };
     }
 }
