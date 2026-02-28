@@ -9,7 +9,8 @@ export class UserController {
         try {
             const result = await userService.register(req.body);
             res.status(201).json(result);
-        } catch (error: any) {
+        } 
+        catch (error: any) {
             res.status(400).json({ message: error.message });
         }
     }
@@ -24,7 +25,19 @@ export class UserController {
 
             const result = await userService.login(username, password);
             res.status(200).json(result);
-        } catch (error: any) {
+        } 
+        catch (error: any) {
+            res.status(401).json({ message: error.message });
+        }
+    }
+
+    async adminLogin(req: Request, res: Response) {
+        try {
+            const { username, password } = req.body;
+            const result = await userService.adminLogin(username, password);
+            res.status(200).json(result);
+        } 
+        catch (error: any) {
             res.status(401).json({ message: error.message });
         }
     }

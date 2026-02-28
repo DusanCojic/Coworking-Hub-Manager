@@ -81,4 +81,37 @@ export class UserService {
             }
         };
     }
+
+    async adminLogin(username: string, password: string) {
+        const user = await UserModel.findOne({ username });
+
+        if (!user) 
+            throw new Error("Administrator ne postoji.");
+
+        if (user.role !== 'admin')
+            throw new Error("Pristup zabranjen. Ovo nije administratorski nalog.");
+
+        if (user.password !== this.hashPassword(password))
+            throw new Error("Pogrešna lozinka.");
+
+        const token = jwt.sign(
+            { 
+                userId: user._id, 
+                username: user.username, 
+                role: user.role },
+            JWT_SECRET,
+            { 
+                expiresIn: '4h' 
+            }
+        );
+
+        return {
+            token,
+            user: { 
+                username: user.username,
+                firstName: user.firstName,
+                lastName: user.lastName, 
+                role: user.role }
+        };
+    }
 }
