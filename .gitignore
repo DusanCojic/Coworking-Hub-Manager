@@ -1,0 +1,28 @@
+# --- ROOT LEVEL ---
+.DS_Store
+Thumbs.db
+.env
+.env.local
+*.log
+
+# --- BACKEND (Node.js) ---
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/npm-debug.log*
+backend/yarn-error.log*
+
+# --- FRONTEND (Angular) ---
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/tmp/
+frontend/out-tsc/
+frontend/bazel-out/
+frontend/coverage/
+
+# --- IDE / EDITORS ---
+.vscode/
+.idea/
+*.swp
+*.swo
