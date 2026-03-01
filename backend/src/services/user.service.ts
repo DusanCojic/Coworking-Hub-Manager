@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { UserModel } from '../schemas/user.schema';
-import { UserRole } from '../models/user';
+import { UserRole } from '../models/user.model';
 
 const JWT_SECRET = 'MnogoTajniKljucZaJWT';
 
