@@ -1,0 +1,448 @@
+import test from 'node:test';
+import assert from 'node:assert';
+
+import { SpaceService } from '../services/space.service';
+import { SpaceModel } from '../schemas/space.schema';
+import { SpaceElementModel } from '../schemas/space-element.schema';
+import { ReviewModel } from '../schemas/review.schema';
+import { ReservationModel } from '../schemas/reservation.schema';
+
+const originalCountDocuments = SpaceModel.countDocuments;
+const originalFind = SpaceModel.find;
+const originalDistinct = SpaceModel.distinct;
+const originalFindById = SpaceModel.findById;
+const originalFindByIdAndUpdate = SpaceModel.findByIdAndUpdate;
+const originalInsertMany = SpaceElementModel.insertMany;
+const originalSpaceElementFind = SpaceElementModel.find;
+const originalReviewFind = ReviewModel.find;
+const originalReviewCount: any = ReviewModel.countDocuments;
+const originalReservationCount: any = ReservationModel.countDocuments;
+
+
+test('SpaceService - getCountAndTop5', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns counts and spaces when everything works', async () => {
+        (SpaceModel.countDocuments as any) = async () => 42;
+
+        (SpaceModel.find as any) = (query: any) => ({
+            sort: (_: any) => ({
+                limit: async (_n: number) => [{ name: 'A' }, { name: 'B' }]
+            })
+        });
+
+        const result = await service.getCountAndTop5();
+        assert.strictEqual(result.totalSpaces, 42);
+        assert.deepStrictEqual(result.topSpaces, [{ name: 'A' }, { name: 'B' }]);
+
+        SpaceModel.countDocuments = originalCountDocuments;
+        SpaceModel.find = originalFind;
+    });
+
+    await t.test('throws error when underlying query fails', async () => {
+        (SpaceModel.countDocuments as any) = async () => { throw new Error('db fail'); };
+
+        await assert.rejects(
+            async () => await service.getCountAndTop5(),
+            { message: "Greška pri dobavljanju podataka za početnu stranu: db fail" }
+        );
+
+        SpaceModel.countDocuments = originalCountDocuments;
+    });
+});
+
+
+test('SpaceService - getActiveCities', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns sorted list of cities', async () => {
+        (SpaceModel.distinct as any) = async () => ['Zagreb', 'Beograd', 'Novi Sad'];
+
+        const cities = await service.getActiveCities();
+        assert.deepStrictEqual(cities, ['Beograd', 'Novi Sad', 'Zagreb']);
+
+        SpaceModel.distinct = originalDistinct;
+    });
+
+    await t.test('throws error if distinct fails', async () => {
+        (SpaceModel.distinct as any) = async () => { throw new Error('fail'); };
+
+        await assert.rejects(
+            async () => await service.getActiveCities(),
+            { message: "Greska prilikom dohvatanja liste gradova: fail" }
+        );
+
+        SpaceModel.distinct = originalDistinct;
+    });
+});
+
+
+test('SpaceService - searchSpaces', async (t) => {
+    const service = new SpaceService();
+
+    const sampleSpaces = [
+        { _id: '1', name: 'Alpha', city: 'A' },
+        { _id: '2', name: 'Beta', city: 'B' }
+    ];
+
+    await t.test('no filters returns all active spaces', async () => {
+        (SpaceModel.find as any) = async (query: any) => {
+            assert.deepStrictEqual(query, { status: 'active' });
+            return sampleSpaces;
+        };
+
+        const res = await service.searchSpaces({}, undefined);
+        assert.deepStrictEqual(res, sampleSpaces);
+
+        SpaceModel.find = originalFind;
+    });
+
+    await t.test('name filter is applied case-insensitively', async () => {
+        (SpaceModel.find as any) = async (query: any) => {
+            assert.strictEqual(query.name.$regex, 'alp');
+            return sampleSpaces;
+        };
+
+        await service.searchSpaces({ name: 'alp' });
+
+        SpaceModel.find = originalFind;
+    });
+
+    await t.test('city filter with array', async () => {
+        (SpaceModel.find as any) = async (query: any) => {
+            assert.deepStrictEqual(query, { status: 'active', city: { $in: ['A'] } });
+            return sampleSpaces;
+        };
+
+        await service.searchSpaces({ cities: ['A'] });
+
+        SpaceModel.find = originalFind;
+    });
+
+    await t.test('member filter with type and capacity narrows spaces', async () => {
+        (SpaceModel.find as any) = async () => sampleSpaces;
+        (SpaceElementModel.find as any) = async (query: any) => {
+            assert.strictEqual(query.type, 'office');
+            assert.ok(query.capacity.$gte === 10);
+            return [ { spaceId: '1' } ];
+        };
+
+        const res = await service.searchSpaces({ type: 'office', capacity: 10 }, 'member');
+        assert.deepStrictEqual(res, [sampleSpaces[0]]);
+
+        SpaceModel.find = originalFind;
+        SpaceElementModel.find = originalSpaceElementFind;
+    });
+
+    await t.test('member filter with type but no matching elements yields empty array', async () => {
+        (SpaceModel.find as any) = async () => sampleSpaces;
+        (SpaceElementModel.find as any) = async () => [];
+
+        const res = await service.searchSpaces({ type: 'office', capacity: 5 }, 'member');
+        assert.deepStrictEqual(res, []);
+
+        SpaceModel.find = originalFind;
+        SpaceElementModel.find = originalSpaceElementFind;
+    });
+});
+
+
+test('SpaceService - getSpaceDetails', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('throws if space not found', async () => {
+        (SpaceModel.findById as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.getSpaceDetails('missing'),
+            { message: "Prostor nije pronađen." }
+        );
+
+        SpaceModel.findById = originalFindById;
+    });
+
+    await t.test('returns space and last comments', async () => {
+        const fakeSpace = { _id: '1', name: 'X' };
+
+        (SpaceModel.findById as any) = async () => fakeSpace;
+        (ReviewModel.find as any) = (query: any) => ({
+            sort: (_: any) => ({ limit: async (_n: number) => [{ text: 'ok' }] })
+        });
+
+        const result = await service.getSpaceDetails('1');
+        assert.strictEqual(result.space, fakeSpace);
+        assert.deepStrictEqual(result.lastComments, [{ text: 'ok' }]);
+
+        SpaceModel.findById = originalFindById;
+        ReviewModel.find = originalReviewFind;
+    });
+});
+
+
+test('SpaceService - createSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('fails if no sufficiently large open_space element', async () => {
+        const data = { elements: [{ type: 'office', capacity: 3 }] };
+
+        await assert.rejects(
+            async () => await service.createSpace('m1', 'c', data),
+            { message: "Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova." }
+        );
+    });
+
+    await t.test('successfully saves space and elements', async () => {
+        const data = { elements: [{ type: 'open_space', capacity: 5 }] };
+        
+        (SpaceModel.prototype.save as any) = async function() { return { _id: 'newid' }; };
+        let inserted: any = null;
+        (SpaceElementModel.insertMany as any) = async (elems: any) => { inserted = elems; };
+
+        const res = await service.createSpace('mid', 'comp', data);
+        assert.strictEqual(res.message, "Prostor je kreiran i poslat na odobrenje.");
+        assert.ok(Array.isArray(inserted));
+        assert.strictEqual(inserted[0].spaceId, 'newid');
+
+        SpaceElementModel.insertMany = originalInsertMany;
+        SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
+    });
+});
+
+
+test('SpaceService - approveSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('throws when space not found', async () => {
+        (SpaceModel.findByIdAndUpdate as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.approveSpace('nope'),
+            { message: "Prostor nije pronađen." }
+        );
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
+    await t.test('returns message on success', async () => {
+        (SpaceModel.findByIdAndUpdate as any) = async () => ({ status: 'active' });
+
+        const res = await service.approveSpace('yes');
+        assert.strictEqual(res.message, "Prostor je uspešno odobren i sada je vidljiv.");
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+});
+
+
+test('SpaceService - importSpaceFromJson', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('errors when missing open_space', async () => {
+        const json = { elements: [{ type: 'office', capacity: 1 }] };
+
+        await assert.rejects(
+            async () => await service.importSpaceFromJson('m', 'c', json),
+            { message: "Greška pri importovanju JSON fajla: Import neuspešan: Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova." }
+        );
+    });
+
+    await t.test('catches generic errors from db', async () => {
+        const json = { elements: [{ type: 'open_space', capacity: 5 }] };
+
+        (SpaceModel.prototype.save as any) = async function() { throw new Error('oops'); };
+
+        await assert.rejects(
+            async () => await service.importSpaceFromJson('m', 'c', json),
+            { message: "Greška pri importovanju JSON fajla: oops" }
+        );
+
+        SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
+    });
+
+    await t.test('imports successfully otherwise', async () => {
+        const json = { elements: [{ type: 'open_space', capacity: 5 }] };
+
+        (SpaceModel.prototype.save as any) = async function() { return { _id: 'importid' }; };
+        (SpaceElementModel.insertMany as any) = async () => {};
+
+        const res = await service.importSpaceFromJson('m', 'c', json);
+        assert.strictEqual(res.message, "Konfiguracija prostora uspešno importovana i čeka odobrenje.");
+
+        SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
+        SpaceElementModel.insertMany = originalInsertMany;
+    });
+});
+
+
+test('SpaceService - getSpacesByManager', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns spaces with their elements', async () => {
+        const spaces = [{ _id: 's1', toObject: () => ({ name: 'X' }) }];
+
+        (SpaceModel.find as any) = async () => spaces;
+        (SpaceElementModel.find as any) = async () => [{ type: 'office' }];
+
+        const res = await service.getSpacesByManager('m');
+        assert.strictEqual(res.length, 1);
+        assert.deepStrictEqual(res[0].elements, [{ type: 'office' }]);
+
+        SpaceModel.find = originalFind;
+        SpaceElementModel.find = originalSpaceElementFind;
+    });
+
+    await t.test('propagates error from DB', async () => {
+        (SpaceModel.find as any) = async () => { throw new Error('db bad'); };
+
+        await assert.rejects(
+            async () => await service.getSpacesByManager('m'),
+            { message: "Greška pri dohvatanju prostora menadžera: db bad" }
+        );
+
+        SpaceModel.find = originalFind;
+    });
+});
+
+
+test('SpaceService - addReview', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('increments like count for positive sentiment', async () => {
+        (ReviewModel.prototype.save as any) = async function() { return; };
+        let inc: any = null;
+        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
+
+        const res = await service.addReview('m','u','s1',{ text:'hi', sentiment:'like' });
+        assert.strictEqual(res.message, "Recenzija uspešno dodata.");
+        assert.deepStrictEqual(inc, { $inc: { likes: 1 } });
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
+    await t.test('increments dislike count for negative sentiment', async () => {
+        (ReviewModel.prototype.save as any) = async function() { return; };
+        let inc: any = null;
+        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
+
+        await service.addReview('m','u','s1',{ text:'no', sentiment:'dislike' });
+        assert.deepStrictEqual(inc, { $inc: { dislikes: 1 } });
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+});
+
+
+test('SpaceService - getPendingSpaces', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns pending spaces', async () => {
+        (SpaceModel.find as any) = async () => [{ status: 'pending' }];
+
+        const res = await service.getPendingSpaces();
+        assert.deepStrictEqual(res, [{ status: 'pending' }]);
+
+        SpaceModel.find = originalFind;
+    });
+
+    await t.test('throws on error', async () => {
+        (SpaceModel.find as any) = async () => { throw new Error('fail'); };
+
+        await assert.rejects(
+            async () => await service.getPendingSpaces(),
+            { message: "Greška pri dohvatanju zahteva za prostore: fail" }
+        );
+
+        SpaceModel.find = originalFind;
+    });
+});
+
+
+test('SpaceService - canUserComment', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns false when no confirmed reservations', async () => {
+        (ReservationModel.countDocuments as any) = async () => 0;
+
+        const res = await service.canUserComment('m','s');
+        assert.strictEqual(res, false);
+
+        ReservationModel.countDocuments = originalReservationCount;
+    });
+
+    await t.test('returns true when reservations > reviews', async () => {
+        (ReservationModel.countDocuments as any) = async () => 2;
+        (ReviewModel.countDocuments as any) = async () => 1;
+
+        const res = await service.canUserComment('m','s');
+        assert.strictEqual(res, true);
+
+        ReservationModel.countDocuments = originalReservationCount;
+        ReviewModel.countDocuments = originalReviewCount;
+    });
+
+    await t.test('returns false when reviews >= reservations', async () => {
+        (ReservationModel.countDocuments as any) = async () => 1;
+        (ReviewModel.countDocuments as any) = async () => 1;
+
+        const res = await service.canUserComment('m','s');
+        assert.strictEqual(res, false);
+
+        ReservationModel.countDocuments = originalReservationCount;
+        ReviewModel.countDocuments = originalReviewCount;
+    });
+});
+
+
+test('SpaceService - isUserBannedFromSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('throws if space not found', async () => {
+        (SpaceModel.findById as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.isUserBannedFromSpace('m','s'),
+            { message: "Prostor nije pronađen." }
+        );
+
+        SpaceModel.findById = originalFindById;
+    });
+
+    await t.test('returns true when violations >= maxViolations', async () => {
+        (SpaceModel.findById as any) = async () => ({ maxViolations: 2 });
+        (ReservationModel.countDocuments as any) = async () => 3;
+
+        const res = await service.isUserBannedFromSpace('m','s');
+        assert.strictEqual(res, true);
+
+        SpaceModel.findById = originalFindById;
+        ReservationModel.countDocuments = originalReservationCount;
+    });
+
+    await t.test('returns false when violations < maxViolations', async () => {
+        (SpaceModel.findById as any) = async () => ({ maxViolations: 5 });
+        (ReservationModel.countDocuments as any) = async () => 1;
+
+        const res = await service.isUserBannedFromSpace('m','s');
+        assert.strictEqual(res, false);
+
+        SpaceModel.findById = originalFindById;
+        ReservationModel.countDocuments = originalReservationCount;
+    });
+});
+
+
+test('SpaceService - getSpaceElements', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('simply forwards to model', async () => {
+        (SpaceElementModel.find as any) = async (q: any) => {
+            assert.deepStrictEqual(q, { spaceId: 's1' });
+            return [{ type: 'test' }];
+        };
+
+        const res = await service.getSpaceElements('s1');
+        assert.deepStrictEqual(res, [{ type: 'test' }]);
+        
+        SpaceElementModel.find = originalSpaceElementFind;
+    });
+});
