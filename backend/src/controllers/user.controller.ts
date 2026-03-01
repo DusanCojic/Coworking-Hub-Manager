@@ -7,10 +7,8 @@ export class UserController {
 
     async register(req: Request, res: Response) {
         try {
-            // build a URL relative to static '/uploads' route so the frontend can easily access it
             const userData = {
                 ...req.body,
-                // store under schema field profilePicture
                 profilePicture: req.file ? `/uploads/profile_images/${req.file.filename}` : null
             };
 
