@@ -79,6 +79,10 @@ export class SpaceService {
     }
 
     async createSpace(managerId: string, companyName: string, spaceData: any) {
+        if (!spaceData.mainImage) {
+            throw new Error("Glavna slika prostora je obavezna.");
+        }
+
         const hasOpenSpace = spaceData.elements.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
         if (!hasOpenSpace)
             throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");

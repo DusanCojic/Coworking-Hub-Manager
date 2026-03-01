@@ -7,7 +7,14 @@ export class UserController {
 
     async register(req: Request, res: Response) {
         try {
-            const result = await userService.register(req.body);
+            // build a URL relative to static '/uploads' route so the frontend can easily access it
+            const userData = {
+                ...req.body,
+                // store under schema field profilePicture
+                profilePicture: req.file ? `/uploads/profile_images/${req.file.filename}` : null
+            };
+
+            const result = await userService.register(userData);
             res.status(201).json(result);
         } 
         catch (error: any) {
@@ -78,7 +85,11 @@ export class UserController {
     async update(req: any, res: Response) {
         try {
             const userId = req.user.userId;
-            const result = await userService.updateProfile(userId, req.body);
+            const updateData: any = { ...req.body };
+            if (req.file) {
+                updateData.profilePicture = `/uploads/profile_images/${req.file.filename}`;
+            }
+            const result = await userService.updateProfile(userId, updateData);
             res.status(200).json({
                 message: "Profil je uspešno ažuriran.",
                 user: result

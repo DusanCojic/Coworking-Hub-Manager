@@ -182,8 +182,20 @@ test('SpaceService - getSpaceDetails', async (t) => {
 test('SpaceService - createSpace', async (t) => {
     const service = new SpaceService();
 
+    await t.test('fails if mainImage is missing', async () => {
+        const data: any = { elements: [{ type: 'open_space', capacity: 5 }] };
+
+        await assert.rejects(
+            async () => await service.createSpace('m1', 'c', data),
+            { message: "Glavna slika prostora je obavezna." }
+        );
+    });
+
     await t.test('fails if no sufficiently large open_space element', async () => {
-        const data = { elements: [{ type: 'office', capacity: 3 }] };
+        const data: any = { 
+            elements: [{ type: 'office', capacity: 3 }],
+            mainImage: '/uploads/space_images/placeholder.jpg'
+        };
 
         await assert.rejects(
             async () => await service.createSpace('m1', 'c', data),
@@ -191,10 +203,15 @@ test('SpaceService - createSpace', async (t) => {
         );
     });
 
-    await t.test('successfully saves space and elements', async () => {
-        const data = { elements: [{ type: 'open_space', capacity: 5 }] };
+    await t.test('successfully saves space and elements (and keeps image paths)', async () => {
+        const data: any = { 
+            elements: [{ type: 'open_space', capacity: 5 }],
+            mainImage: '/uploads/space_images/main.jpg',
+            gallery: ['/uploads/space_images/a.jpg','/uploads/space_images/b.png']
+        };
         
-        (SpaceModel.prototype.save as any) = async function() { return { _id: 'newid' }; };
+        let created: any = null;
+        (SpaceModel.prototype.save as any) = async function(this: any) { created = this; return { _id: 'newid' }; };
         let inserted: any = null;
         (SpaceElementModel.insertMany as any) = async (elems: any) => { inserted = elems; };
 
@@ -202,6 +219,8 @@ test('SpaceService - createSpace', async (t) => {
         assert.strictEqual(res.message, "Prostor je kreiran i poslat na odobrenje.");
         assert.ok(Array.isArray(inserted));
         assert.strictEqual(inserted[0].spaceId, 'newid');
+        assert.strictEqual(created.mainImage, data.mainImage);
+        assert.deepStrictEqual(created.gallery, data.gallery);
 
         SpaceElementModel.insertMany = originalInsertMany;
         SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;

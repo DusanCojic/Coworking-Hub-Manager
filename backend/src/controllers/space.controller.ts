@@ -53,7 +53,18 @@ export class SpaceController {
         try {
             const managerId = req.user.userId as string;
             const companyName = req.user.companyName as string;
-            const spaceData = req.body;
+            const spaceData: any = { ...req.body };
+
+            if (req.files) {
+                const files: any = req.files;
+                if (files.mainImage && files.mainImage[0]) {
+                    spaceData.mainImage = `/uploads/space_images/${files.mainImage[0].filename}`;
+                }
+                if (files.gallery) {
+                    spaceData.gallery = files.gallery.map((f: any) => `/uploads/space_images/${f.filename}`);
+                }
+            }
+
             const result = await spaceService.createSpace(managerId, companyName, spaceData);
             res.status(201).json(result);
         } 

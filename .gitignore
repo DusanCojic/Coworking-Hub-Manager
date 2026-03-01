@@ -11,6 +11,8 @@ backend/dist/
 backend/.env
 backend/npm-debug.log*
 backend/yarn-error.log*
+# uploaded images
+backend/uploads/
 
 # --- FRONTEND (Angular) ---
 frontend/node_modules/

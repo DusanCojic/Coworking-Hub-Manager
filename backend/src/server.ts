@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
+import path from 'path';
 import userRoutes from './routes/user.routes';
 import spaceRoutes from './routes/space.routes';
 
@@ -9,6 +10,9 @@ const PORT = 4000;
 
 app.use(cors());
 app.use(express.json());
+
+// serve uploaded files statically
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 mongoose.connect('mongodb://127.0.0.1:27017/CoworkingHubManager')
     .then(() => console.log('Uspešno povezan sa MongoDB bazom.'))

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { SpaceController } from '../controllers/space.controller';
 import { authMiddleware, adminOnly, managerOnly } from '../middleware/auth.middleware';
+import { spaceUpload } from '../middleware/upload.middleware';
 
 const router = Router();
 const spaceController = new SpaceController();
@@ -18,7 +19,17 @@ router.get('/:id/can-comment', authMiddleware, (req, res) => spaceController.can
 router.get('/:id/is-banned', authMiddleware, (req, res) => spaceController.isUserBanned(req, res));
 
 // manager endpoints
-router.post('/create', authMiddleware, managerOnly, (req, res) => spaceController.createSpace(req, res));
+router.post(
+    '/create',
+    authMiddleware,
+    managerOnly,
+    // accept one mainImage and up to 10 gallery files
+    spaceUpload.fields([
+        { name: 'mainImage', maxCount: 1 },
+        { name: 'gallery', maxCount: 10 }
+    ]),
+    (req, res) => spaceController.createSpace(req, res)
+);
 router.post('/import', authMiddleware, managerOnly, (req, res) => spaceController.importSpace(req, res));
 router.get('/manager', authMiddleware, managerOnly, (req, res) => spaceController.getSpacesByManager(req, res));
 

@@ -34,6 +34,25 @@ test('UserService - Registration', async (t) => {
 
         UserModel.findOne = originalFindOne;
     });
+
+    await t.test('should propagate profilePicture when provided', async () => {
+        (UserModel.findOne as any) = async () => null;
+        let captured: any = null;
+        (UserModel.prototype.save as any) = async function(this: any) { captured = this; return this; };
+
+        const payload = {
+            username: 'jane',
+            email: 'jane@example.com',
+            password: 'Password123!',
+            profilePicture: '/uploads/profile_images/abcd.jpg'
+        };
+
+        const result = await service.register(payload);
+        assert.strictEqual(captured.profilePicture, '/uploads/profile_images/abcd.jpg');
+        assert.strictEqual(result.message, "Zahtev za registraciju je poslat administratoru.");
+
+        UserModel.findOne = originalFindOne;
+    });
 });
 
 test('UserService - Login', async (t) => {
@@ -108,7 +127,8 @@ test('UserService - Profile Update', async (t) => {
             firstName: 'Mark', 
             role: 'admin',
             status: 'active',
-            password: 'newPassword123'
+            password: 'newPassword123',
+            profilePicture: '/uploads/profile_images/new.jpg'
         };
 
         await service.updateProfile('user123', updatePayload);
@@ -117,6 +137,7 @@ test('UserService - Profile Update', async (t) => {
         assert.strictEqual(capturedUpdateData.role, undefined);
         assert.strictEqual(capturedUpdateData.status, undefined);
         assert.strictEqual(capturedUpdateData.password, undefined);
+        assert.strictEqual(capturedUpdateData.profilePicture, '/uploads/profile_images/new.jpg');
 
         UserModel.findByIdAndUpdate = originalFindByIdAndUpdate;
     });
