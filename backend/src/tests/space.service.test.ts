@@ -7,6 +7,7 @@ import { SpaceElementModel } from '../schemas/space-element.schema';
 import { ReviewModel } from '../schemas/review.schema';
 import { ReservationModel } from '../schemas/reservation.schema';
 
+
 const originalCountDocuments = SpaceModel.countDocuments;
 const originalFind = SpaceModel.find;
 const originalDistinct = SpaceModel.distinct;
@@ -25,15 +26,24 @@ test('SpaceService - getCountAndTop5', async (t) => {
     await t.test('returns counts and spaces when everything works', async () => {
         (SpaceModel.countDocuments as any) = async () => 42;
 
+        // stub spaces with some image paths so transformSpace has something to work on
         (SpaceModel.find as any) = (query: any) => ({
             sort: (_: any) => ({
-                limit: async (_n: number) => [{ name: 'A' }, { name: 'B' }]
+                limit: async (_n: number) => [
+                    { name: 'A', mainImage: '/uploads/space_images/a.jpg', gallery: ['/uploads/space_images/x.png'] },
+                    { name: 'B', mainImage: 'http://external/image.jpg', gallery: [] }
+                ]
             })
         });
 
         const result = await service.getCountAndTop5();
         assert.strictEqual(result.totalSpaces, 42);
-        assert.deepStrictEqual(result.topSpaces, [{ name: 'A' }, { name: 'B' }]);
+
+        const expected = [
+            { name: 'A', mainImage: 'http://localhost:4000/uploads/space_images/a.jpg', gallery: ['http://localhost:4000/uploads/space_images/x.png'] },
+            { name: 'B', mainImage: 'http://external/image.jpg', gallery: [] }
+        ];
+        assert.deepStrictEqual(result.topSpaces, expected);
 
         SpaceModel.countDocuments = originalCountDocuments;
         SpaceModel.find = originalFind;
@@ -81,9 +91,10 @@ test('SpaceService - searchSpaces', async (t) => {
     const service = new SpaceService();
 
     const sampleSpaces = [
-        { _id: '1', name: 'Alpha', city: 'A' },
-        { _id: '2', name: 'Beta', city: 'B' }
+        { _id: '1', name: 'Alpha', city: 'A', mainImage: '/uploads/space_images/a.jpg', gallery: ['/uploads/space_images/a1.jpg'] },
+        { _id: '2', name: 'Beta', city: 'B', mainImage: 'http://external/b.jpg', gallery: [] }
     ];
+    const transformedSpaces = sampleSpaces.map(s => (service as any).transformSpace(s));
 
     await t.test('no filters returns all active spaces', async () => {
         (SpaceModel.find as any) = async (query: any) => {
@@ -92,7 +103,7 @@ test('SpaceService - searchSpaces', async (t) => {
         };
 
         const res = await service.searchSpaces({}, undefined);
-        assert.deepStrictEqual(res, sampleSpaces);
+        assert.deepStrictEqual(res, transformedSpaces);
 
         SpaceModel.find = originalFind;
     });
@@ -128,7 +139,7 @@ test('SpaceService - searchSpaces', async (t) => {
         };
 
         const res = await service.searchSpaces({ type: 'office', capacity: 10 }, 'member');
-        assert.deepStrictEqual(res, [sampleSpaces[0]]);
+        assert.deepStrictEqual(res, [transformedSpaces[0]]);
 
         SpaceModel.find = originalFind;
         SpaceElementModel.find = originalSpaceElementFind;
@@ -162,7 +173,7 @@ test('SpaceService - getSpaceDetails', async (t) => {
     });
 
     await t.test('returns space and last comments', async () => {
-        const fakeSpace = { _id: '1', name: 'X' };
+        const fakeSpace = { _id: '1', name: 'X', mainImage: '/foo.jpg', gallery: [] };
 
         (SpaceModel.findById as any) = async () => fakeSpace;
         (ReviewModel.find as any) = (query: any) => ({
@@ -170,7 +181,8 @@ test('SpaceService - getSpaceDetails', async (t) => {
         });
 
         const result = await service.getSpaceDetails('1');
-        assert.strictEqual(result.space, fakeSpace);
+        const expectedSpace = (service as any).transformSpace(fakeSpace);
+        assert.deepStrictEqual(result.space, expectedSpace);
         assert.deepStrictEqual(result.lastComments, [{ text: 'ok' }]);
 
         SpaceModel.findById = originalFindById;
@@ -355,10 +367,12 @@ test('SpaceService - getPendingSpaces', async (t) => {
     const service = new SpaceService();
 
     await t.test('returns pending spaces', async () => {
-        (SpaceModel.find as any) = async () => [{ status: 'pending' }];
+        const raw = [{ status: 'pending', mainImage: '/m.jpg', gallery: [] }];
+        (SpaceModel.find as any) = async () => raw;
 
         const res = await service.getPendingSpaces();
-        assert.deepStrictEqual(res, [{ status: 'pending' }]);
+        const expected = raw.map((s: any) => (service as any).transformSpace(s));
+        assert.deepStrictEqual(res, expected);
 
         SpaceModel.find = originalFind;
     });

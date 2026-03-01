@@ -5,17 +5,35 @@ import { SpaceModel } from "../schemas/space.schema";
 
 export class SpaceService {
 
+    private readonly baseUrl = "http://localhost:4000";
+
+    private getImageUrl(dbPath: string | undefined): string {
+        if (!dbPath) return "";
+        if (dbPath.startsWith('http')) return dbPath;
+        
+        const fileName = dbPath.replace(/\\/g, '/').split('/').pop();
+        return `${this.baseUrl}/uploads/space_images/${fileName}`;
+    }
+
+    private transformSpace(space: any) {
+        const spaceObj = space.toObject ? space.toObject() : space;
+        return {
+            ...spaceObj,
+            mainImage: this.getImageUrl(spaceObj.mainImage),
+            gallery: spaceObj.gallery ? spaceObj.gallery.map((img: string) => this.getImageUrl(img)) : []
+        };
+    }
+
     async getCountAndTop5() {
         try {
             const totalSpaces = await SpaceModel.countDocuments({ status: 'active' });
-
             const topSpaces = await SpaceModel.find({ status: 'active' })
                 .sort({ likes: -1 })
                 .limit(5);
 
             return {
                 totalSpaces,
-                topSpaces
+                topSpaces: topSpaces.map(space => this.transformSpace(space))
             };
         } 
         catch (error: any) {
@@ -44,24 +62,22 @@ export class SpaceService {
 
         let spaces = await SpaceModel.find(query);
 
-        if (userRole === 'member' && (filters.type)) {
+        if (userRole === 'member' && filters.type) {
             const spaceIds = spaces.map(s => s._id);
-            
             let elementQuery: any = { 
                 spaceId: { $in: spaceIds },
                 type: filters.type 
             };
 
             if (filters.type === 'office' && filters.capacity)
-                elementQuery.capacity = { $gte: filters.capacity };
+                elementQuery.capacity = { $gte: Number(filters.capacity) };
 
             const matchingElements = await SpaceElementModel.find(elementQuery);
             const validSpaceIds = matchingElements.map(e => e.spaceId.toString());
-            
             spaces = spaces.filter(s => validSpaceIds.includes(s._id!.toString()));
         }
 
-        return spaces;
+        return spaces.map(space => this.transformSpace(space));
     }
 
     async getSpaceDetails(spaceId: string) {
@@ -73,19 +89,16 @@ export class SpaceService {
             .limit(10);
 
         return {
-            space,
+            space: this.transformSpace(space),
             lastComments
         };
     }
 
     async createSpace(managerId: string, companyName: string, spaceData: any) {
-        if (!spaceData.mainImage) {
-            throw new Error("Glavna slika prostora je obavezna.");
-        }
+        if (!spaceData.mainImage) throw new Error("Glavna slika prostora je obavezna.");
 
         const hasOpenSpace = spaceData.elements.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
-        if (!hasOpenSpace)
-            throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
+        if (!hasOpenSpace) throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
 
         const newSpace = new SpaceModel({
             ...spaceData,
@@ -157,15 +170,11 @@ export class SpaceService {
     async getSpacesByManager(managerId: string) {
         try {
             const spaces = await SpaceModel.find({ managerId });
-            
             const spacesWithElements = await Promise.all(spaces.map(async (space) => {
                 const elements = await SpaceElementModel.find({ spaceId: space._id });
-                return {
-                    ...space.toObject(),
-                    elements
-                };
+                const transformed = this.transformSpace(space);
+                return { ...transformed, elements };
             }));
-
             return spacesWithElements;
         } 
         catch (error: any) {
@@ -184,7 +193,6 @@ export class SpaceService {
         });
 
         await newReview.save();
-
         const updateField = reviewData.sentiment === 'like' ? { likes: 1 } : { dislikes: 1 };
         await SpaceModel.findByIdAndUpdate(spaceId, { $inc: updateField });
 
@@ -193,7 +201,8 @@ export class SpaceService {
 
     async getPendingSpaces() {
         try {
-            return await SpaceModel.find({ status: 'pending' });
+            const spaces = await SpaceModel.find({ status: 'pending' });
+            return spaces.map(space => this.transformSpace(space));
         } 
         catch (error: any) {
             throw new Error("Greška pri dohvatanju zahteva za prostore: " + error.message);
@@ -202,38 +211,28 @@ export class SpaceService {
 
     async canUserComment(memberId: string, spaceId: string): Promise<boolean> {
         const reservationCount = await ReservationModel.countDocuments({
-            memberId,
-            spaceId,
-            status: 'confirmed'
+            memberId, spaceId, status: 'confirmed'
         });
 
         if (reservationCount === 0)
             return false;
 
-        const reviewCount = await ReviewModel.countDocuments({
-            memberId,
-            spaceId
-        });
-
+        const reviewCount = await ReviewModel.countDocuments({ memberId, spaceId });
         return reviewCount < reservationCount;
     }
 
     async isUserBannedFromSpace(memberId: string, spaceId: string): Promise<boolean> {
         const space = await SpaceModel.findById(spaceId);
-        if (!space) 
+        if (!space)
             throw new Error("Prostor nije pronađen.");
 
         const violations = await ReservationModel.countDocuments({
-            memberId,
-            spaceId,
-            status: 'no_show'
+            memberId, spaceId, status: 'no_show'
         });
-
         return violations >= space.maxViolations;
     }
 
     async getSpaceElements(spaceId: string) {
         return await SpaceElementModel.find({ spaceId });
     }
-
 }
