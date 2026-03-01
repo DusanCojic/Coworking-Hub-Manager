@@ -26,5 +26,11 @@ export const adminOnly = (req: any, res: Response, next: NextFunction) => {
         next();
     else
         res.status(403).json({ message: "Pristup dozvoljen samo administratorima." });
-    
+};
+
+export const managerOnly = (req: any, res: Response, next: NextFunction) => {
+    if (req.user && req.user.role === 'manager')
+        next();
+    else
+        res.status(403).json({ message: "Pristup dozvoljen samo menadzeru." });  
 };
