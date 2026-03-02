@@ -4,6 +4,7 @@ import cors from 'cors';
 import path from 'path';
 import userRoutes from './routes/user.routes';
 import spaceRoutes from './routes/space.routes';
+import reservationRoutes from './routes/reservation.routes';
 
 const app = express();
 const PORT = 4000;
@@ -20,6 +21,7 @@ mongoose.connect('mongodb://127.0.0.1:27017/CoworkingHubManager')
 
 app.use('/api/users', userRoutes);
 app.use('/api/spaces', spaceRoutes);
+app.use('/api/reservations', reservationRoutes);
 
 app.get('/', (req, res) => {
     res.send('Server je pokrenut!');
