@@ -27,4 +27,4 @@ frontend/coverage/
 .vscode/
 .idea/
 *.swp
-*.swo
+*.swo``

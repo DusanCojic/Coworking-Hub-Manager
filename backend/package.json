@@ -16,6 +16,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^25.3.2",
+    "@types/pdfkit": "^0.17.5",
     "typescript": "^5.9.3"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.0.0",
     "mongoose": "^9.1.5",
-    "multer": "^2.1.0"
+    "multer": "^2.1.0",
+    "pdfkit": "^0.17.2"
   }
 }
