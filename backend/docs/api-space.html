@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation - Space Service</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
+        h2 { color: #2980b9; margin-top: 40px; border-left: 5px solid #2980b9; padding-left: 10px; }
+        h3 { color: #7f8c8d; margin-bottom: 10px; }
+        .endpoint { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .method { font-weight: bold; padding: 5px 10px; border-radius: 4px; color: #fff; text-transform: uppercase; margin-right: 10px; }
+        .post { background-color: #27ae60; }
+        .get { background-color: #3498db; }
+        .put { background-color: #f39c12; }
+        .path { font-family: 'Courier New', Courier, monospace; font-weight: bold; background: #eee; padding: 5px; border-radius: 4px; }
+        pre { background: #272822; color: #f8f8f2; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 14px; }
+        code { font-family: 'Consolas', 'Monaco', 'Andale Mono', monospace; }
+        ul { padding-left: 20px; }
+        .status { font-weight: bold; color: #27ae60; }
+        .auth-note { font-style: italic; color: #8e44ad; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+    <h1>API Documentation - Space Service</h1>
+    <p>Detailed specification for space management, searching, and review systems.</p>
+
+    <div class="endpoint">
+        <h2>1. Get Stats & Top Spaces</h2>
+        <p><span class="method get">GET</span> <span class="path">/count-top5</span></p>
+        <p><strong>Description:</strong> Returns total count of active spaces and the top 5 spaces sorted by likes.</p>
+        
+        <h3>Response Format</h3>
+        <p class="status">Status: 200 OK</p>
+        <pre><code>{
+  "totalSpaces": 42,
+  "topSpaces": [
+    { "_id": "...", "name": "Tech Hub", "likes": 150, "mainImage": "http://..." }
+  ]
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>2. Get Active Cities</h2>
+        <p><span class="method get">GET</span> <span class="path">/cities</span></p>
+        <p><strong>Description:</strong> Returns a list of all distinct cities where there are active spaces.</p>
+        
+        <h3>Response Format</h3>
+        <p class="status">Status: 200 OK</p>
+        <pre><code>["Belgrade", "Novi Sad", "Niš"]</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>3. Search Spaces</h2>
+        <p><span class="method post">POST</span> <span class="path">/search</span></p>
+        <span class="auth-note">Auth Required</span>
+        <p><strong>Description:</strong> Search and filter active spaces. If a member searches by type/capacity, the service filters based on specific space elements.</p>
+
+        <h3>Request Format (JSON)</h3>
+        <pre><code>{
+  "name": "Co-working",
+  "cities": ["Belgrade"],
+  "type": "office",
+  "capacity": 5
+}</code></pre>
+
+        <h3>Response Format</h3>
+        <p class="status">Status: 200 OK</p>
+        <pre><code>[
+  { "_id": "...", "name": "Space Alpha", "city": "Belgrade", "mainImage": "..." }
+]</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>4. Get Space Details</h2>
+        <p><span class="method get">GET</span> <span class="path">/:id</span></p>
+        <p><strong>Description:</strong> Returns detailed information about a specific space, including the last 10 reviews.</p>
+        
+        <h3>Response Format</h3>
+        <p class="status">Status: 200 OK</p>
+        <pre><code>{
+  "space": { "name": "Hub One", "gallery": [...], "description": "..." },
+  "lastComments": [
+    { "username": "petar", "text": "Great place!", "sentiment": "like" }
+  ]
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>5. Create Space</h2>
+        <p><span class="method post">POST</span> <span class="path">/create</span></p>
+        <span class="auth-note">Manager Only</span>
+        <p><strong>Description:</strong> Creates a new space with elements. Requires at least one <code>open_space</code> with capacity ≥ 5.</p>
+
+        <h3>Request Format (Multipart/Form-Data)</h3>
+        <ul>
+            <li><strong>mainImage:</strong> file (required)</li>
+            <li><strong>gallery:</strong> files (max 10)</li>
+            <li><strong>name:</strong> string</li>
+            <li><strong>city:</strong> string</li>
+            <li><strong>address:</strong> string</li>
+            <li><strong>description:</strong> string</li>
+            <li><strong>elements:</strong> JSON string (Array of element objects)</li>
+        </ul>
+
+        <h3>Response Format</h3>
+        <p class="status">Status: 201 Created</p>
+        <pre><code>{
+  "message": "Prostor je kreiran i poslat na odobrenje."
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>6. Add Review</h2>
+        <p><span class="method post">POST</span> <span class="path">/:id/review</span></p>
+        <span class="auth-note">Member Only</span>
+        <p><strong>Description:</strong> Adds a comment and sentiment. Updates space like/dislike counters.</p>
+
+        <h3>Request Format (JSON)</h3>
+        <pre><code>{
+  "text": "Excellent service!",
+  "sentiment": "like"
+}</code></pre>
+
+        <h3>Response Format</h3>
+        <p class="status">Status: 200 OK</p>
+        <pre><code>{ "message": "Recenzija uspešno dodata." }</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>7. Check Comment Eligibility</h2>
+        <p><span class="method get">GET</span> <span class="path">/:id/can-comment</span></p>
+        <span class="auth-note">Auth Required</span>
+        <p><strong>Description:</strong> Checks if user has confirmed reservations and remaining review slots.</p>
+        
+        <h3>Response Format</h3>
+        <pre><code>{ "canComment": true }</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <h2>8. Check Ban Status</h2>
+        <p><span class="method get">GET</span> <span class="path">/:id/is-banned</span></p>
+        <span class="auth-note">Auth Required</span>
+        <p><strong>Description:</strong> Checks if user has exceeded <code>maxViolations</code> (no-shows) for this space.</p>
+        
+        <h3>Response Format</h3>
+        <pre><code>{ "banned": false }</code></pre>
+    </div>
+
+</body>
+</html>
