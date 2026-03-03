@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dokumentacija - User Service</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
+        h2 { color: #e67e22; margin-top: 40px; border-left: 5px solid #e67e22; padding-left: 10px; }
+        .endpoint { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .method { font-weight: bold; padding: 5px 10px; border-radius: 4px; color: #fff; display: inline-block; margin-right: 10px; }
+        .post { background-color: #27ae60; }
+        .get { background-color: #2980b9; }
+        .put { background-color: #f39c12; }
+        code { background-color: #f8f8f8; border: 1px solid #ddd; padding: 2px 5px; border-radius: 3px; font-family: 'Courier New', Courier, monospace; }
+        pre { background: #2d3436; color: #dfe6e9; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #ecf0f1; }
+        .note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 10px; margin: 10px 0; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <h1>User Service API Dokumentacija</h1>
+    <p>Bazni URL za sve rute: <code>/api/users/</code></p>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /register</h2>
+        <p>Registracija novog korisnika (Member ili Manager). Zahtev koristi <code>multipart/form-data</code> zbog uploada slike.</p>
+        
+        <h3>Format Requesta (Body - FormData)</h3>
+        <table>
+            <tr><th>Ključ</th><th>Tip</th><th>Obavezno</th><th>Opis</th></tr>
+            <tr><td>username</td><td>String</td><td>Da</td><td>Jedinstveno korisničko ime.</td></tr>
+            <tr><td>password</td><td>String</td><td>Da</td><td>Min 8 karaktera, veliko slovo, broj, specijalni znak.</td></tr>
+            <tr><td>firstName</td><td>String</td><td>Da</td><td>Ime korisnika.</td></tr>
+            <tr><td>lastName</td><td>String</td><td>Da</td><td>Prezime korisnika.</td></tr>
+            <tr><td>email</td><td>String</td><td>Da</td><td>Jedinstvena email adresa.</td></tr>
+            <tr><td>phone</td><td>String</td><td>Da</td><td>Kontakt telefon.</td></tr>
+            <tr><td>role</td><td>String</td><td>Da</td><td><code>member</code> ili <code>manager</code>.</td></tr>
+            <tr><td>profilePicture</td><td>File</td><td>Ne</td><td>Slika profila (jpg, png). Default se dodeljuje ako je prazno.</td></tr>
+            <tr><td>companyName</td><td>String</td><td>*</td><td>Obavezno samo za role: <strong>manager</strong>.</td></tr>
+            <tr><td>companyAddress</td><td>String</td><td>*</td><td>Obavezno samo za role: <strong>manager</strong>.</td></tr>
+            <tr><td>companyId</td><td>String</td><td>*</td><td>Obavezno za <strong>manager</strong> (tačno 8 cifara).</td></tr>
+            <tr><td>pib</td><td>String</td><td>*</td><td>Obavezno za <strong>manager</strong> (tačno 9 cifara, ne počinje nulom).</td></tr>
+        </table>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "message": "Zahtev za registraciju je poslat administratoru."
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /login</h2>
+        <p>Logovanje standardnih korisnika. Nalog mora biti odobren (status: active).</p>
+        
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{
+  "username": "korisnik123",
+  "password": "Password123!"
+}</pre>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "username": "korisnik123",
+    "firstName": "Petar",
+    "lastName": "Petrović",
+    "role": "member"
+  }
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /admin-login</h2>
+        <p>Logovanje isključivo za korisnike sa rolom <code>admin</code>.</p>
+        
+        <h3>Format Responsa (Success 200)</h3>
+        <p>Isti format kao kod standardnog login-a, ali sa dužim trajanjem tokena (4h).</p>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /forgot-password</h2>
+        <p>Zahtev za resetovanje lozinke putem korisničkog imena ili emaila.</p>
+        
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{
+  "identifier": "email@primer.com" 
+}</pre>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "message": "Link za resetovanje lozinke je generisan.",
+  "resetToken": "token_za_reset_lozinke"
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /reset-password</h2>
+        <p>Postavljanje nove lozinke pomoću tokena dobijenog u prethodnom koraku.</p>
+        
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{
+  "token": "token_za_reset_lozinke",
+  "newPassword": "NovoSifra123!"
+}</pre>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "message": "Lozinka je uspešno promenjena."
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /profile</h2>
+        <p>Preuzimanje podataka o trenutno ulogovanom korisniku.</p>
+        <div class="note">Zahteva <strong>Authorization: Bearer [token]</strong> u headeru.</div>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "_id": "60d5f...",
+  "username": "korisnik1",
+  "firstName": "Marko",
+  "lastName": "Marković",
+  "email": "marko@email.com",
+  "phone": "060123456",
+  "profilePicture": "/uploads/profile_images/slika.jpg",
+  "role": "member",
+  "status": "active",
+  "companyName": "...",
+  "companyAddress": "..."
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method put">PUT</span> /update</h2>
+        <p>Ažuriranje podataka profila. Koristi <code>multipart/form-data</code>.</p>
+        <div class="note">Zahteva <strong>Authorization: Bearer [token]</strong>. Zabranjena promena: username, role, password, status, companyId.</div>
+
+        <h3>Format Requesta (Body - FormData)</h3>
+        <p>Možete poslati bilo koje polje koje želite da promenite (firstName, lastName, phone, email, companyName, companyAddress, profilePicture).</p>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <p>Vraća objekat ažuriranog korisnika (isti format kao GET /profile).</p>
+    </div>
+
+    <div class="endpoint" style="background-color: #ffeaa7;">
+        <h2>Greške (Common Errors)</h2>
+        <p>Svi endpointi u slučaju greške vraćaju status <strong>400</strong> ili <strong>409</strong> sa sledećim telom:</p>
+        <pre>{ "message": "Opis greške koji možete prikazati korisniku" }</pre>
+    </div>
+
+</body>
+</html>
