@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dokumentacija - Reservation Service</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
+        h2 { color: #3498db; margin-top: 40px; border-left: 5px solid #3498db; padding-left: 10px; }
+        .endpoint { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .method { font-weight: bold; padding: 5px 10px; border-radius: 4px; color: #fff; display: inline-block; margin-right: 10px; min-width: 65px; text-align: center; }
+        .post { background-color: #27ae60; }
+        .get { background-color: #2980b9; }
+        .put { background-color: #f39c12; }
+        code { background-color: #f8f8f8; border: 1px solid #ddd; padding: 2px 5px; border-radius: 3px; font-family: 'Courier New', Courier, monospace; }
+        pre { background: #2d3436; color: #dfe6e9; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #ecf0f1; }
+        .note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 10px; margin: 10px 0; font-size: 0.9em; }
+        .role-badge { font-size: 0.8em; padding: 2px 8px; border-radius: 10px; background: #eee; font-weight: bold; margin-left: 10px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+    <h1>Reservation Service API Dokumentacija</h1>
+    <p>Bazni URL za sve rute: <code>/api/reservations/</code></p>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> / <span class="role-badge">Member Only</span></h2>
+        <p>Kreiranje nove rezervacije za određeni element (sto/kancelariju) u prostoru.</p>
+        <div class="note">
+            <strong>Pravila validacije:</strong>
+            <ul>
+                <li>Rezervacija mora biti unutar istog kalendarskog dana.</li>
+                <li>Termin ne sme da se preklapa sa postojećim (pending/confirmed/no_show) rezervacijama.</li>
+                <li>Korisnik ne sme biti banovan iz tog prostora (provera <code>maxViolations</code>).</li>
+            </ul>
+        </div>
+        
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{
+  "spaceId": "65a12...",
+  "elementId": "65b45...",
+  "startTime": "2026-03-10T10:00:00.000Z",
+  "endTime": "2026-03-10T14:00:00.000Z"
+}</pre>
+
+        <h3>Format Responsa (Success 201)</h3>
+        <pre>{ "message": "Rezervacija je kreirana." }</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /member <span class="role-badge">Member Only</span></h2>
+        <p>Dobavljanje svih rezervacija ulogovanog člana, sortirano od najnovijih.</p>
+        
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>[
+  {
+    "_id": "65c78...",
+    "spaceId": { "name": "Impact Hub", "city": "Beograd" },
+    "startTime": "...",
+    "endTime": "...",
+    "status": "pending"
+  }
+]</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method put">PUT</span> /cancel/:id <span class="role-badge">Member Only</span></h2>
+        <p>Otkazivanje sopstvene rezervacije.</p>
+        <div class="note"><strong>Ograničenje:</strong> Rezervacija se može otkazati najkasnije <strong>12 sati</strong> pre početka termina.</div>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{ "message": "Rezervacija je otkazana." }</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /events <span class="role-badge">Public</span></h2>
+        <p>Dobavljanje zauzetih termina za kalendarski prikaz određenog elementa.</p>
+        
+        <h3>Query Parametri</h3>
+        <table>
+            <tr><th>Ključ</th><th>Opis</th></tr>
+            <tr><td>spaceId</td><td>ID prostora.</td></tr>
+            <tr><td>elementId</td><td>ID konkretnog stola/sale.</td></tr>
+            <tr><td>start</td><td>ISO datum početka opsega.</td></tr>
+            <tr><td>end</td><td>ISO datum kraja opsega.</td></tr>
+        </table>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>[
+  { "startTime": "...", "endTime": "...", "status": "confirmed" }
+]</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /managed <span class="role-badge">Manager Only</span></h2>
+        <p>Pregled svih rezervacija u svim prostorima kojima trenutno ulogovani menadžer upravlja.</p>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method put">PUT</span> /attendance/:id <span class="role-badge">Manager Only</span></h2>
+        <p>Evidentiranje prisustva ili nedolaska člana na termin.</p>
+        <div class="note"><strong>Ograničenje:</strong> Opcija postaje dostupna tek <strong>10 minuta nakon</strong> zakazanog početka termina.</div>
+        
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{ "status": "confirmed" } // ili "no_show"</pre>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{ "message": "Prisustvo evidentirano." }</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method put">PUT</span> /move/:id <span class="role-badge">Manager Only</span></h2>
+        <p>Pomeranje rezervacije u drugi termin ili na drugi element (re-alokacija).</p>
+        <div class="note"><strong>Pravilo:</strong> Pomeranje je dozvoljeno samo unutar elemenata <strong>istog tipa</strong> (npr. sa stola na drugi slobodan sto).</div>
+
+        <h3>Format Requesta (JSON)</h3>
+        <pre>{
+  "newStartTime": "2026-03-10T12:00:00.000Z",
+  "newEndTime": "2026-03-10T16:00:00.000Z",
+  "newElementId": "65b99..." // Opciono
+}</pre>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{ "message": "Termin pomeren." }</pre>
+    </div>
+
+    <div class="endpoint" style="background-color: #ffeaa7;">
+        <h2>Greške (Common Errors)</h2>
+        <table>
+            <tr><th>Status</th><th>Tipičan razlog</th></tr>
+            <tr><td>400</td><td>Preklapanje termina, otkazivanje u zabranjenom roku, previše no-show statusa.</td></tr>
+            <tr><td>500</td><td>Greška u bazi podataka ili serverska greška.</td></tr>
+        </table>
+        <pre>{ "message": "Već postoji rezervacija u tom terminu." }</pre>
+    </div>
+
+</body>
+</html>
