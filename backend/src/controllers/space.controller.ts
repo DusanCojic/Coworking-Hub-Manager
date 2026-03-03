@@ -52,8 +52,11 @@ export class SpaceController {
     async createSpace(req: any, res: Response) {
         try {
             const managerId = req.user.userId as string;
-            const companyName = req.user.companyName as string;
             const spaceData: any = { ...req.body };
+
+            if (spaceData.elements && typeof spaceData.elements === 'string') {
+                try { spaceData.elements = JSON.parse(spaceData.elements); } catch {}
+            }
 
             if (req.files) {
                 const files: any = req.files;
@@ -65,7 +68,7 @@ export class SpaceController {
                 }
             }
 
-            const result = await spaceService.createSpace(managerId, companyName, spaceData);
+            const result = await spaceService.createSpace(managerId, spaceData);
             res.status(201).json(result);
         } 
         catch (error: any) {
@@ -83,20 +86,7 @@ export class SpaceController {
             res.status(404).json({ message: error.message });
         }
     }
-
-    async importSpace(req: any, res: Response) {
-        try {
-            const managerId = req.user.userId as string;
-            const companyName = req.user.companyName as string;
-            const jsonData = req.body;
-            const result = await spaceService.importSpaceFromJson(managerId, companyName, jsonData);
-            res.status(201).json(result);
-        } 
-        catch (error: any) {
-            res.status(400).json({ message: error.message });
-        }
-    }
-
+    
     async getSpacesByManager(req: any, res: Response) {
         try {
             const managerId = req.user.userId as string;

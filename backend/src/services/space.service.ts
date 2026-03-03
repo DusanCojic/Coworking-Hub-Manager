@@ -2,6 +2,7 @@ import { ReservationModel } from "../schemas/reservation.schema";
 import { ReviewModel } from "../schemas/review.schema";
 import { SpaceElementModel } from "../schemas/space-element.schema";
 import { SpaceModel } from "../schemas/space.schema";
+import { UserModel } from "../schemas/user.schema";
 
 export class SpaceService {
 
@@ -94,16 +95,38 @@ export class SpaceService {
         };
     }
 
-    async createSpace(managerId: string, companyName: string, spaceData: any) {
+    async createSpace(managerId: string, spaceData: any) {
+        const manager = await UserModel.findById(managerId);
+        if (!manager) throw new Error("Menadžer nije pronađen.");
+        
+        const companyName = manager.companyName;
+        if (!companyName) throw new Error("Menadžer nema dodeljenu kompaniju.");
+
+        if (spaceData.elements && typeof spaceData.elements === 'string') {
+            try {
+                spaceData.elements = JSON.parse(spaceData.elements);
+            } catch {
+                throw new Error("Nevalidan format elemenata.");
+            }
+        }
+
         if (!spaceData.mainImage) throw new Error("Glavna slika prostora je obavezna.");
 
-        const hasOpenSpace = spaceData.elements.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
-        if (!hasOpenSpace) throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
+        const elementsArray = Array.isArray(spaceData.elements) ? spaceData.elements : [];
+        const hasOpenSpace = elementsArray.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
+        
+        if (!hasOpenSpace) {
+            throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
+        }
 
         const newSpace = new SpaceModel({
             ...spaceData,
             managerId,
             companyName,
+            location: {
+                lat: Number(spaceData['location.lat'] || (spaceData.location && spaceData.location.lat)),
+                lng: Number(spaceData['location.lng'] || (spaceData.location && spaceData.location.lng))
+            },
             status: 'pending',
             likes: 0,
             dislikes: 0
@@ -111,8 +134,8 @@ export class SpaceService {
 
         const savedSpace = await newSpace.save();
 
-        if (spaceData.elements && spaceData.elements.length > 0) {
-            const elements = spaceData.elements.map((e: any) => ({
+        if (elementsArray.length > 0) {
+            const elements = elementsArray.map((e: any) => ({
                 ...e,
                 spaceId: savedSpace._id
             }));
@@ -135,38 +158,6 @@ export class SpaceService {
         return { message: "Prostor je uspešno odobren i sada je vidljiv." };
     }
 
-    async importSpaceFromJson(managerId: string, companyName: string, jsonData: any) {
-        try {
-            const hasOpenSpace = jsonData.elements.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
-            if (!hasOpenSpace)
-                throw new Error("Import neuspešan: Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
-
-            const newSpace = new SpaceModel({
-                ...jsonData,
-                managerId,
-                companyName,
-                status: 'pending',
-                likes: 0,
-                dislikes: 0
-            });
-
-            const savedSpace = await newSpace.save();
-
-            if (jsonData.elements && jsonData.elements.length > 0) {
-                const elements = jsonData.elements.map((e: any) => ({
-                    ...e,
-                    spaceId: savedSpace._id
-                }));
-                await SpaceElementModel.insertMany(elements);
-            }
-
-            return { message: "Konfiguracija prostora uspešno importovana i čeka odobrenje." };
-        } 
-        catch (error: any) {
-            throw new Error("Greška pri importovanju JSON fajla: " + error.message);
-        }
-    }
-
     async getSpacesByManager(managerId: string) {
         try {
             const spaces = await SpaceModel.find({ managerId });
@@ -183,6 +174,10 @@ export class SpaceService {
     }
 
     async addReview(memberId: string, username: string, spaceId: string, reviewData: any) {
+        const canComment = await this.canUserComment(memberId, spaceId);
+        if (!canComment)
+            throw new Error("Korisnik ne može ostaviti recenziju za ovaj prostor.");
+
         const newReview = new ReviewModel({
             memberId,
             username,

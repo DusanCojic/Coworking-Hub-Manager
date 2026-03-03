@@ -6,6 +6,7 @@ import { SpaceModel } from '../schemas/space.schema';
 import { SpaceElementModel } from '../schemas/space-element.schema';
 import { ReviewModel } from '../schemas/review.schema';
 import { ReservationModel } from '../schemas/reservation.schema';
+import { UserModel } from '../schemas/user.schema';
 
 
 const originalCountDocuments = SpaceModel.countDocuments;
@@ -18,6 +19,7 @@ const originalSpaceElementFind = SpaceElementModel.find;
 const originalReviewFind = ReviewModel.find;
 const originalReviewCount: any = ReviewModel.countDocuments;
 const originalReservationCount: any = ReservationModel.countDocuments;
+const originalUserFindById = UserModel.findById;
 
 
 test('SpaceService - getCountAndTop5', async (t) => {
@@ -197,10 +199,15 @@ test('SpaceService - createSpace', async (t) => {
     await t.test('fails if mainImage is missing', async () => {
         const data: any = { elements: [{ type: 'open_space', capacity: 5 }] };
 
+        // stub manager lookup so companyName is available
+        (UserModel.findById as any) = async () => ({ companyName: 'Comp' });
+
         await assert.rejects(
-            async () => await service.createSpace('m1', 'c', data),
+            async () => await service.createSpace('m1', data),
             { message: "Glavna slika prostora je obavezna." }
         );
+
+        UserModel.findById = originalUserFindById;
     });
 
     await t.test('fails if no sufficiently large open_space element', async () => {
@@ -209,10 +216,14 @@ test('SpaceService - createSpace', async (t) => {
             mainImage: '/uploads/space_images/placeholder.jpg'
         };
 
+        (UserModel.findById as any) = async () => ({ companyName: 'Comp' });
+
         await assert.rejects(
-            async () => await service.createSpace('m1', 'c', data),
+            async () => await service.createSpace('m1', data),
             { message: "Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova." }
         );
+
+        UserModel.findById = originalUserFindById;
     });
 
     await t.test('successfully saves space and elements (and keeps image paths)', async () => {
@@ -227,7 +238,9 @@ test('SpaceService - createSpace', async (t) => {
         let inserted: any = null;
         (SpaceElementModel.insertMany as any) = async (elems: any) => { inserted = elems; };
 
-        const res = await service.createSpace('mid', 'comp', data);
+        (UserModel.findById as any) = async () => ({ companyName: 'Comp' });
+
+        const res = await service.createSpace('mid', data);
         assert.strictEqual(res.message, "Prostor je kreiran i poslat na odobrenje.");
         assert.ok(Array.isArray(inserted));
         assert.strictEqual(inserted[0].spaceId, 'newid');
@@ -236,6 +249,7 @@ test('SpaceService - createSpace', async (t) => {
 
         SpaceElementModel.insertMany = originalInsertMany;
         SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
+        UserModel.findById = originalUserFindById;
     });
 });
 
@@ -261,46 +275,6 @@ test('SpaceService - approveSpace', async (t) => {
         assert.strictEqual(res.message, "Prostor je uspešno odobren i sada je vidljiv.");
 
         SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
-    });
-});
-
-
-test('SpaceService - importSpaceFromJson', async (t) => {
-    const service = new SpaceService();
-
-    await t.test('errors when missing open_space', async () => {
-        const json = { elements: [{ type: 'office', capacity: 1 }] };
-
-        await assert.rejects(
-            async () => await service.importSpaceFromJson('m', 'c', json),
-            { message: "Greška pri importovanju JSON fajla: Import neuspešan: Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova." }
-        );
-    });
-
-    await t.test('catches generic errors from db', async () => {
-        const json = { elements: [{ type: 'open_space', capacity: 5 }] };
-
-        (SpaceModel.prototype.save as any) = async function() { throw new Error('oops'); };
-
-        await assert.rejects(
-            async () => await service.importSpaceFromJson('m', 'c', json),
-            { message: "Greška pri importovanju JSON fajla: oops" }
-        );
-
-        SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
-    });
-
-    await t.test('imports successfully otherwise', async () => {
-        const json = { elements: [{ type: 'open_space', capacity: 5 }] };
-
-        (SpaceModel.prototype.save as any) = async function() { return { _id: 'importid' }; };
-        (SpaceElementModel.insertMany as any) = async () => {};
-
-        const res = await service.importSpaceFromJson('m', 'c', json);
-        assert.strictEqual(res.message, "Konfiguracija prostora uspešno importovana i čeka odobrenje.");
-
-        SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
-        SpaceElementModel.insertMany = originalInsertMany;
     });
 });
 
@@ -339,6 +313,9 @@ test('SpaceService - addReview', async (t) => {
     const service = new SpaceService();
 
     await t.test('increments like count for positive sentiment', async () => {
+        // user is allowed to comment
+        (service as any).canUserComment = async () => true;
+
         (ReviewModel.prototype.save as any) = async function() { return; };
         let inc: any = null;
         (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
@@ -351,6 +328,8 @@ test('SpaceService - addReview', async (t) => {
     });
 
     await t.test('increments dislike count for negative sentiment', async () => {
+        (service as any).canUserComment = async () => true;
+
         (ReviewModel.prototype.save as any) = async function() { return; };
         let inc: any = null;
         (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
@@ -359,6 +338,15 @@ test('SpaceService - addReview', async (t) => {
         assert.deepStrictEqual(inc, { $inc: { dislikes: 1 } });
 
         SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
+    await t.test('throws if user is not allowed to comment', async () => {
+        (service as any).canUserComment = async () => false;
+
+        await assert.rejects(
+            async () => await service.addReview('m','u','s1',{ text:'hey', sentiment:'like' }),
+            { message: "Korisnik ne može ostaviti recenziju za ovaj prostor." }
+        );
     });
 });
 
