@@ -269,27 +269,50 @@ test('ReservationService - updateAttendance', async (t) => {
     });
 
     await t.test('too early to record attendance', async () => {
-        const start = new Date(now.getTime() + 5 * 60 * 1000);
-        const resObj: any = { spaceId: validId(), startTime: start, status: 'pending', save: async function(){} };
+        const start = new Date(now.getTime() + 24 * 60 * 60 * 1000); 
+        
+        const resObj: any = { 
+            spaceId: validId(), 
+            startTime: start, 
+            status: 'pending', 
+            save: async function(){} 
+        };
+        
         (ReservationModel.findById as any) = async () => resObj;
         (SpaceModel.findOne as any) = async () => ({ _id: validId(), managerId: 'mgr' });
+
         await assert.rejects(
             async () => await service.updateAttendance('mgr', validId(), 'no_show'),
             { message: "Opcija dostupna 10 minuta po započetom terminu." }
         );
+        
         ReservationModel.findById = origResFindById;
         SpaceModel.findOne = origSpaceFindOne;
     });
 
     await t.test('success records attendance', async () => {
-        const start = new Date(now.getTime() - 20 * 60 * 1000);
+        const start = new Date(now.getTime() - 5 * 60 * 60 * 1000);
+        
         let saved: any = null;
-        const resObj: any = { spaceId: validId(), startTime: start, status: 'pending', save: async function() { saved = this; } };
+        const resObj: any = { 
+            spaceId: validId(), 
+            startTime: start, 
+            status: 'pending', 
+            save: async function() { saved = this; } 
+        };
+
         (ReservationModel.findById as any) = async () => resObj;
-        (SpaceModel.findOne as any) = async () => ({ _id: validId(), managerId: 'mgr' });
+        (SpaceModel.findOne as any) = async () => ({ 
+            _id: validId(), 
+            managerId: 'mgr',
+            maxViolations: 3
+        });
+
         const result = await service.updateAttendance('mgr', validId(), 'confirmed');
+        
         assert.strictEqual(result.message, "Prisustvo evidentirano.");
         assert.strictEqual(saved.status, 'confirmed');
+        
         ReservationModel.findById = origResFindById;
         SpaceModel.findOne = origSpaceFindOne;
     });
