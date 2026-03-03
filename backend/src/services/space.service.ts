@@ -183,14 +183,11 @@ export class SpaceService {
             username,
             spaceId,
             text: reviewData.text,
-            sentiment: reviewData.sentiment,
             createdAt: new Date()
         });
 
         await newReview.save();
-        const updateField = reviewData.sentiment === 'like' ? { likes: 1 } : { dislikes: 1 };
-        await SpaceModel.findByIdAndUpdate(spaceId, { $inc: updateField });
-
+        // ratings (likes/dislikes) are handled by separate endpoints now
         return { message: "Recenzija uspešno dodata." };
     }
 
@@ -202,6 +199,18 @@ export class SpaceService {
         catch (error: any) {
             throw new Error("Greška pri dohvatanju zahteva za prostore: " + error.message);
         }
+    }
+
+    async likeSpace(spaceId: string) {
+        const updated = await SpaceModel.findByIdAndUpdate(spaceId, { $inc: { likes: 1 } });
+        if (!updated) throw new Error("Prostor nije pronađen.");
+        return { message: "Prostor je lajkovan." };
+    }
+
+    async dislikeSpace(spaceId: string) {
+        const updated = await SpaceModel.findByIdAndUpdate(spaceId, { $inc: { dislikes: 1 } });
+        if (!updated) throw new Error("Prostor nije pronađen.");
+        return { message: "Prostor je dislajkovan." };
     }
 
     async canUserComment(memberId: string, spaceId: string): Promise<boolean> {

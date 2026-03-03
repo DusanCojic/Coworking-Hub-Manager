@@ -312,41 +312,80 @@ test('SpaceService - getSpacesByManager', async (t) => {
 test('SpaceService - addReview', async (t) => {
     const service = new SpaceService();
 
-    await t.test('increments like count for positive sentiment', async () => {
+    await t.test('saves review when allowed', async () => {
         // user is allowed to comment
         (service as any).canUserComment = async () => true;
 
-        (ReviewModel.prototype.save as any) = async function() { return; };
-        let inc: any = null;
-        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
+        let saved = false;
+        (ReviewModel.prototype.save as any) = async function() { saved = true; return; };
 
-        const res = await service.addReview('m','u','s1',{ text:'hi', sentiment:'like' });
+        const res = await service.addReview('m','u','s1',{ text:'hi' });
         assert.strictEqual(res.message, "Recenzija uspešno dodata.");
-        assert.deepStrictEqual(inc, { $inc: { likes: 1 } });
-
-        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
-    });
-
-    await t.test('increments dislike count for negative sentiment', async () => {
-        (service as any).canUserComment = async () => true;
-
-        (ReviewModel.prototype.save as any) = async function() { return; };
-        let inc: any = null;
-        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { inc = data; };
-
-        await service.addReview('m','u','s1',{ text:'no', sentiment:'dislike' });
-        assert.deepStrictEqual(inc, { $inc: { dislikes: 1 } });
-
-        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+        assert.strictEqual(saved, true);
     });
 
     await t.test('throws if user is not allowed to comment', async () => {
         (service as any).canUserComment = async () => false;
 
         await assert.rejects(
-            async () => await service.addReview('m','u','s1',{ text:'hey', sentiment:'like' }),
+            async () => await service.addReview('m','u','s1',{ text:'hey' }),
             { message: "Korisnik ne može ostaviti recenziju za ovaj prostor." }
         );
+    });
+});
+
+// new tests for like/dislike endpoints
+
+test('SpaceService - likeSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('increments likes count and returns message', async () => {
+        let updated: any = null;
+        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { updated = data; return { _id: _id }; };
+
+        const res = await service.likeSpace('s1');
+        assert.strictEqual(res.message, "Prostor je lajkovan.");
+        assert.deepStrictEqual(updated, { $inc: { likes: 1 } });
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
+    await t.test('throws if space not found', async () => {
+        (SpaceModel.findByIdAndUpdate as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.likeSpace('missing'),
+            { message: "Prostor nije pronađen." }
+        );
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+});
+
+
+test('SpaceService - dislikeSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('increments dislikes count and returns message', async () => {
+        let updated: any = null;
+        (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { updated = data; return { _id: _id }; };
+
+        const res = await service.dislikeSpace('s1');
+        assert.strictEqual(res.message, "Prostor je dislajkovan.");
+        assert.deepStrictEqual(updated, { $inc: { dislikes: 1 } });
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
+    await t.test('throws if space not found', async () => {
+        (SpaceModel.findByIdAndUpdate as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.dislikeSpace('missing'),
+            { message: "Prostor nije pronađen." }
+        );
+
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
     });
 });
 

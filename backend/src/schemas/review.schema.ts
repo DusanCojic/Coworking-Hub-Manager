@@ -5,7 +5,6 @@ const reviewSchema = new Schema({
   memberId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   spaceId: { type: Schema.Types.ObjectId, ref: 'Space', required: true },
   text: { type: String, required: true },
-  sentiment: { type: String, enum: ['like', 'dislike'], required: true },
   createdAt: { type: Date, default: Date.now },
   username: { type: String, required: true }
 });

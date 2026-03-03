@@ -112,6 +112,26 @@ export class SpaceController {
         }
     }
 
+    async likeSpace(req: any, res: Response) {
+        try {
+            const spaceId = req.params.id as string;
+            const result = await spaceService.likeSpace(spaceId);
+            res.status(200).json(result);
+        } catch (error: any) {
+            res.status(400).json({ message: error.message });
+        }
+    }
+
+    async dislikeSpace(req: any, res: Response) {
+        try {
+            const spaceId = req.params.id as string;
+            const result = await spaceService.dislikeSpace(spaceId);
+            res.status(200).json(result);
+        } catch (error: any) {
+            res.status(400).json({ message: error.message });
+        }
+    }
+
     async getPendingSpaces(req: Request, res: Response) {
         try {
             const spaces = await spaceService.getPendingSpaces();

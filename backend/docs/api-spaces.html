@@ -72,7 +72,7 @@
     ...
   },
   "lastComments": [
-    { "username": "marko99", "text": "Super!", "sentiment": "like", "createdAt": "..." }
+    { "username": "marko99", "text": "Super!", "createdAt": "..." }
   ]
 }</pre>
     </div>
@@ -160,10 +160,30 @@
 
         <h3>Format Requesta (JSON)</h3>
         <pre>{
-  "text": "Odlično opremljen prostor.",
-  "sentiment": "like" 
+  "text": "Odlično opremljen prostor."
 }</pre>
-        <p>Dozvoljene vrednosti za <code>sentiment</code> su <code>like</code> i <code>dislike</code>.</p>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /:id/like <span class="role-badge">Auth Required</span></h2>
+        <p>Dodavanje lajka na specifičan prostor. Korisnik može ostaviti samo jedan lajk po prostoru.</p>
+        <div class="note"><strong>Napomena:</strong> Ako je korisnik prethodno dislajkovao prostor, dislajk će biti uklonjen i zamenjen lajkom.</div>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "message": "Uspešno ste lajkovali prostor.",
+}</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method post">POST</span> /:id/dislike <span class="role-badge">Auth Required</span></h2>
+        <p>Dodavanje dislajka na specifičan prostor. Koristi se za iskazivanje nezadovoljstva uslugom ili ambijentom.</p>
+        <div class="note"><strong>Napomena:</strong> Ako je korisnik prethodno lajkovao prostor, lajk će biti uklonjen i zamenjen dislajkom.</div>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>{
+  "message": "Uspešno ste dislajkovali prostor.",
+}</pre>
     </div>
 
     <div class="endpoint">
