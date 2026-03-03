@@ -7,6 +7,7 @@ import { ReservationModel } from '../schemas/reservation.schema';
 
 const originalSpaceFind = SpaceModel.find;
 const originalResCount = ReservationModel.countDocuments;
+const originalResFind = ReservationModel.find;
 
 
 test('StatsService - getPopularity', async (t) => {
@@ -79,16 +80,28 @@ test('StatsService - getRevenue', async (t) => {
     const service = new StatsService();
 
     await t.test('computes revenue based on confirmed reservations', async () => {
+        // we expect service to fetch active spaces including pricePerHour and then
+        // calculate revenue from reservation durations
         (SpaceModel.find as any) = (query: any) => ({
             select: (_: any) => [
-                { _id: 'sA', name: 'Alpha' },
-                { _id: 'sB', name: 'Beta' }
+                { _id: 'sA', name: 'Alpha', pricePerHour: 50 },
+                { _id: 'sB', name: 'Beta', pricePerHour: 50 }
             ]
         });
-        (ReservationModel.countDocuments as any) = async (q: any) => {
-            if (q.spaceId === 'sA') return 1;
-            if (q.spaceId === 'sB') return 5;
-            return 0;
+
+        // stub ReservationModel.find to return sample reservations with 1h duration
+        (ReservationModel.find as any) = async (q: any) => {
+            if (q.spaceId === 'sA') {
+                return [{ startTime: new Date(2023,0,1,10), endTime: new Date(2023,0,1,11) }];
+            }
+            if (q.spaceId === 'sB') {
+                const arr: any[] = [];
+                for (let i = 0; i < 5; i++) {
+                    arr.push({ startTime: new Date(2023,0,1,10), endTime: new Date(2023,0,1,11) });
+                }
+                return arr;
+            }
+            return [];
         };
 
         const res = await service.getRevenue();
@@ -98,7 +111,7 @@ test('StatsService - getRevenue', async (t) => {
         ]);
 
         SpaceModel.find = originalSpaceFind;
-        ReservationModel.countDocuments = originalResCount;
+        ReservationModel.find = originalResFind;
     });
 
     await t.test('returns empty array when no active spaces', async () => {
@@ -114,11 +127,11 @@ test('StatsService - getRevenue', async (t) => {
         SpaceModel.find = originalSpaceFind;
     });
 
-    await t.test('propagates error from countDocuments', async () => {
-        (SpaceModel.find as any) = (query: any) => ({ select: (_: any) => [{ _id: 's1', name: 'X' }] });
-        (ReservationModel.countDocuments as any) = () => { throw new Error('count oops'); };
-        await assert.rejects(async () => await service.getRevenue(), { message: 'count oops' });
+    await t.test('propagates error from reservation lookup', async () => {
+        (SpaceModel.find as any) = (query: any) => ({ select: (_: any) => [{ _id: 's1', name: 'X', pricePerHour: 10 }] });
+        (ReservationModel.find as any) = () => { throw new Error('find oops'); };
+        await assert.rejects(async () => await service.getRevenue(), { message: 'find oops' });
         SpaceModel.find = originalSpaceFind;
-        ReservationModel.countDocuments = originalResCount;
+        ReservationModel.find = originalResFind;
     });
 });
