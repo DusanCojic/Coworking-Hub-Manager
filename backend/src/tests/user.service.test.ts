@@ -11,7 +11,16 @@ test('UserService - Registration', async (t) => {
     const service = new UserService();
 
     await t.test('should throw error if password format is invalid', async () => {
-        const userData = { password: '123' };
+        // supply all required fields so password validation is reached
+        const userData = { 
+            username: 'user1',
+            email: 'user1@example.com',
+            password: '123',
+            firstName: 'Test',
+            lastName: 'User',
+            phone: '000000000',
+            role: 'member'
+        };
         await assert.rejects(
             async () => await service.register(userData),
             { message: "Lozinka nije u dobrom formatu." }
@@ -24,7 +33,11 @@ test('UserService - Registration', async (t) => {
         const userData = { 
             username: 'john_doe', 
             email: 'john@example.com', 
-            password: 'Password123!' 
+            password: 'Password123!',
+            firstName: 'John',
+            lastName: 'Doe',
+            phone: '123456789',
+            role: 'member'
         };
 
         await assert.rejects(
@@ -44,6 +57,10 @@ test('UserService - Registration', async (t) => {
             username: 'jane',
             email: 'jane@example.com',
             password: 'Password123!',
+            firstName: 'Jane',
+            lastName: 'Doe',
+            phone: '987654321',
+            role: 'member',
             profilePicture: '/uploads/profile_images/abcd.jpg'
         };
 
