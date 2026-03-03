@@ -85,7 +85,7 @@ export class UserService {
 
         return {
             token,
-            user: { username: user.username, firstName: user.firstName, lastName: user.lastName, role: user.role}
+            user: { id: user._id, username: user.username, firstName: user.firstName, lastName: user.lastName, role: user.role}
         };
     }
 
