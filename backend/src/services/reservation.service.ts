@@ -111,24 +111,40 @@ export class ReservationService {;
         status: 'confirmed' | 'no_show'
     ) {
         const reservation = await ReservationModel.findById(reservationId);
-        if (!reservation) 
-            throw new Error("Rezervacija nije pronađena.");
+        if (!reservation) throw new Error("Rezervacija nije pronađena.");
 
         const space = await SpaceModel.findOne({
             _id: reservation.spaceId.toString(),
             managerId: managerId
-        } as any);
+        });
 
-        if (!space)
-            throw new Error("Niste ovlašćeni menadžer.");
+        if (!space) throw new Error("Niste ovlašćeni menadžer.");
 
         const now = new Date();
+        const utcNow = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
         const limitTime = new Date(reservation.startTime.getTime() + 10 * 60 * 1000);
-        if (now < limitTime)
+
+        if (utcNow < limitTime) {
             throw new Error("Opcija dostupna 10 minuta po započetom terminu.");
+        }
 
         reservation.status = status;
         await reservation.save();
+
+        if (status === 'no_show') {
+            const noShowCount = await ReservationModel.countDocuments({
+                memberId: reservation.memberId,
+                spaceId: reservation.spaceId,
+                status: 'no_show'
+            });
+
+            if (noShowCount >= space.maxViolations) {
+                await SpaceModel.findByIdAndUpdate(reservation.spaceId, {
+                    $addToSet: { bannedMembers: reservation.memberId }
+                });
+            }
+        }
+
         return { message: "Prisustvo evidentirano." };
     }
 
