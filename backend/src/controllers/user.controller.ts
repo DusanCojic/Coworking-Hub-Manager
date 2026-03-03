@@ -13,7 +13,7 @@ export class UserController {
             };
 
             const result = await userService.register(userData);
-            res.status(201).json(result);
+            res.status(200).json(result);
         } 
         catch (error: any) {
             res.status(400).json({ message: error.message });

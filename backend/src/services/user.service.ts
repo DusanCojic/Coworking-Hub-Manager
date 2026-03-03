@@ -12,22 +12,26 @@ export class UserService {
     }
 
     async register(userData: any) {
-       const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-        
-        if (!passwordRegex.test(userData.password))
-            throw new Error("Lozinka nije u dobrom formatu.");
+        const requiredFields = ['username', 'password', 'firstName', 'lastName', 'phone', 'email', 'role'];
 
-        const existingUser = await UserModel.findOne({
-            $or: [{ username: userData.username }, { email: userData.email }]
-        });
-        
-        if (existingUser)
-            throw new Error("Korisničko ime ili email već postoje.");
+        for (const field of requiredFields) {
+            if (!userData[field] || userData[field].toString().trim() === '') {
+                throw new Error(`Polje '${field}' je obavezno.`);
+            }
+        }
 
         if (userData.role === UserRole.MANAGER) {
-            if (!userData.companyId || userData.companyId.length !== 8)
+            const managerRequired = ['companyName', 'companyAddress', 'companyId', 'pib'];
+            for (const field of managerRequired) {
+                if (!userData[field] || userData[field].toString().trim() === '') {
+                    throw new Error(`Menadžer mora uneti polje: ${field}.`);
+                }
+            }
+
+            if (userData.companyId.length !== 8)
                 throw new Error("Matični broj mora imati 8 cifara.");
-            if (!userData.pib || userData.pib.length !== 9 || userData.pib.startsWith('0'))
+            
+            if (userData.pib.length !== 9 || userData.pib.startsWith('0'))
                 throw new Error("PIB mora imati 9 cifara i ne sme početi nulom.");
 
             const managerCount = await UserModel.countDocuments({ 
@@ -39,8 +43,20 @@ export class UserService {
                 throw new Error("Maksimalan broj menadžera za ovu firmu je popunjen.");
         }
 
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        if (!passwordRegex.test(userData.password))
+            throw new Error("Lozinka nije u dobrom formatu.");
+
+        const existingUser = await UserModel.findOne({
+            $or: [{ username: userData.username }, { email: userData.email }]
+        });
+        
+        if (existingUser)
+            throw new Error("Korisničko ime ili email već postoje.");
+
         const newUser = new UserModel({
             ...userData,
+            profilePicture: userData.profilePicture || '/uploads/profile_images/default.png',
             password: this.hashPassword(userData.password),
             status: 'pending'
         });
