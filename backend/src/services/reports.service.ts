@@ -29,7 +29,7 @@ export class ReportsService {
             // nothing, buffer will be returned once promise resolves
         });
 
-        doc.fontSize(18).text(`Mesečni izveštaj za ${month}/${year}`, { align: 'center' });
+        doc.fontSize(18).text(`Mesecni izvestaj za ${month}/${year}`, { align: 'center' });
         doc.moveDown();
 
         data.forEach(item => {
