@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dokumentacija - Stats Service</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
+        h2 { color: #e67e22; margin-top: 40px; border-left: 5px solid #e67e22; padding-left: 10px; }
+        .endpoint { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .method { font-weight: bold; padding: 5px 10px; border-radius: 4px; color: #fff; display: inline-block; margin-right: 10px; }
+        .get { background-color: #2980b9; }
+        code { background-color: #f8f8f8; border: 1px solid #ddd; padding: 2px 5px; border-radius: 3px; font-family: 'Courier New', Courier, monospace; }
+        pre { background: #2d3436; color: #dfe6e9; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #ecf0f1; }
+        .note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 10px; margin: 10px 0; font-size: 0.9em; }
+        .admin-badge { background-color: #d63031; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Stats Service API Dokumentacija</h1>
+    <p>Bazni URL za statističke podatke: <code>/api/stats/</code></p>
+    [cite_start]<p>Ovaj servis služi za generisanje izveštaja i grafikona namenjenih administratoru sistema[cite: 92].</p>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /popularity</h2>
+        <p>Preuzimanje podataka o popularnosti aktivnih coworking prostora na osnovu broja rezervacija i lajkova.</p>
+        <div class="note">
+            <span class="admin-badge">ADMIN ONLY</span> Zahteva <strong>Authorization: Bearer [token]</strong>.
+        </div>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <p>Vraća niz objekata sa statistikom za svaki aktivan prostor.</p>
+        <pre>[
+  {
+    "spaceId": "65b2f...",
+    "name": "Creative Hub Belgrade",
+    "reservations": 42,
+    "likes": 128
+  },
+  {
+    "spaceId": "65b3a...",
+    "name": "Tech Oasis",
+    "reservations": 15,
+    "likes": 45
+  }
+]</pre>
+    </div>
+
+    <div class="endpoint">
+        <h2><span class="method get">GET</span> /revenue</h2>
+        [cite_start]<p>Obračun ukupnog prihoda po prostoru na osnovu potvrđenih rezervacija i cene po satu[cite: 75, 80].</p>
+        <div class="note">
+            <span class="admin-badge">ADMIN ONLY</span> Zahteva <strong>Authorization: Bearer [token]</strong>.
+        </div>
+
+        <h3>Logika obračuna</h3>
+        [cite_start]<p>Prihod se računa samo za rezervacije sa statusom <code>confirmed</code> (gde se član pojavio)[cite: 80]. [cite_start]Formula: <code>(endTime - startTime) u satima * pricePerHour</code>[cite: 61, 75].</p>
+
+        <h3>Format Responsa (Success 200)</h3>
+        <pre>[
+  {
+    "spaceId": "65b2f...",
+    "name": "Creative Hub Belgrade",
+    "revenue": 15400.50
+  },
+  {
+    "spaceId": "65b3a...",
+    "name": "Tech Oasis",
+    "revenue": 8900.00
+  }
+]</pre>
+    </div>
+
+    <div class="endpoint" style="background-color: #ffeaa7;">
+        <h2>Greške (Errors)</h2>
+        <table>
+            <tr><th>Status</th><th>Opis</th></tr>
+            <tr><td>401</td><td>Neautorizovan pristup (nedostaje ili je nevalidan token).</td></tr>
+            [cite_start]<tr><td>403</td><td>Pristup zabranjen (korisnik nije administrator)[cite: 88].</td></tr>
+            <tr><td>500</td><td>Serverska greška prilikom obrade podataka iz baze.</td></tr>
+        </table>
+        <pre>{ "message": "Internal server error" }</pre>
+    </div>
+
+</body>
+</html>

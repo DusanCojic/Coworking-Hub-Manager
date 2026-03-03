@@ -21,19 +21,28 @@ export class StatsService {
     }
 
     async getRevenue() {
-        const spaces = await SpaceModel.find({ status: 'active' }).select('name');
+        const spaces = await SpaceModel.find({ status: 'active' }).select('name pricePerHour');
         const results = [] as any[];
 
         for (const s of spaces) {
-            const count = await ReservationModel.countDocuments({
+            const reservations = await ReservationModel.find({
                 spaceId: s._id,
                 status: 'confirmed'
             });
+
+            let totalRevenue = 0;
+
+            for (const res of reservations) {
+                const diffMs = res.endTime.getTime() - res.startTime.getTime();
+                const durationHours = diffMs / 3600000;
+                
+                totalRevenue += durationHours * (s as any).pricePerHour;
+            }
             
             results.push({
                 spaceId: s._id,
                 name: (s as any).name,
-                revenue: count * 50
+                revenue: totalRevenue
             });
         }
 
