@@ -1,4 +1,5 @@
 import { ReservationModel } from "../schemas/reservation.schema";
+import { ReactionModel } from "../schemas/reaction.schema";
 import { ReviewModel } from "../schemas/review.schema";
 import { SpaceElementModel } from "../schemas/space-element.schema";
 import { SpaceModel } from "../schemas/space.schema";
@@ -200,16 +201,52 @@ export class SpaceService {
         }
     }
 
-    async likeSpace(spaceId: string) {
+    async likeSpace(memberId: string, spaceId: string) {
+        const canReact = await this.canUserReact(memberId, spaceId);
+        if (!canReact)
+            throw new Error("Nemate pravo na lajkovanje ovog prostora.");
+
+        const reaction = new ReactionModel({
+            memberId,
+            spaceId,
+            type: 'like',
+            createdAt: new Date()
+        });
+        await reaction.save();
+
         const updated = await SpaceModel.findByIdAndUpdate(spaceId, { $inc: { likes: 1 } });
         if (!updated) throw new Error("Prostor nije pronađen.");
         return { message: "Prostor je lajkovan." };
     }
 
-    async dislikeSpace(spaceId: string) {
+    async dislikeSpace(memberId: string, spaceId: string) {
+        const canReact = await this.canUserReact(memberId, spaceId);
+        if (!canReact)
+            throw new Error("Nemate pravo na dislajkovanje ovog prostora.");
+
+        const reaction = new ReactionModel({
+            memberId,
+            spaceId,
+            type: 'dislike',
+            createdAt: new Date()
+        });
+        await reaction.save();
+
         const updated = await SpaceModel.findByIdAndUpdate(spaceId, { $inc: { dislikes: 1 } });
         if (!updated) throw new Error("Prostor nije pronađen.");
         return { message: "Prostor je dislajkovan." };
+    }
+
+    async canUserReact(memberId: string, spaceId: string): Promise<boolean> {
+        const reservationCount = await ReservationModel.countDocuments({
+            memberId, spaceId, status: 'confirmed'
+        });
+
+        if (reservationCount === 0)
+            return false;
+
+        const reactionCount = await ReactionModel.countDocuments({ memberId, spaceId });
+        return reactionCount < reservationCount;
     }
 
     async canUserComment(memberId: string, spaceId: string): Promise<boolean> {

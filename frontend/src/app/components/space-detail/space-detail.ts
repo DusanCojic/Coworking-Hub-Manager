@@ -1,5 +1,6 @@
 import { Component, OnInit, AfterViewChecked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { SpaceService } from '../../services/space.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -8,7 +9,7 @@ declare var L: any;
 @Component({
   selector: 'app-space-detail',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   templateUrl: './space-detail.html'
 })
 export class SpaceDetailComponent implements OnInit, AfterViewChecked {
@@ -18,6 +19,15 @@ export class SpaceDetailComponent implements OnInit, AfterViewChecked {
   currentUserId: string | null = null;
   private mapInitialized = false;
 
+  isLoggedIn = false;
+  isMember = false;
+  canComment = false;
+  canReact = false;
+  isBanned = false;
+  commentText = '';
+  interactionMessage = '';
+  reactMessage = '';
+
   constructor(
     private route: ActivatedRoute,
     private spaceService: SpaceService,
@@ -26,7 +36,11 @@ export class SpaceDetailComponent implements OnInit, AfterViewChecked {
 
   ngOnInit(): void {
     const user = this.authService.getUser();
-    if (user) this.currentUserId = user.id;
+    this.isLoggedIn = this.authService.isLoggedIn();
+    if (user) {
+      this.currentUserId = user.id;
+      this.isMember = user.role === 'member';
+    }
 
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
@@ -44,6 +58,42 @@ export class SpaceDetailComponent implements OnInit, AfterViewChecked {
         }
       },
       error: (err) => console.error('Greška:', err)
+    });
+
+    if (this.isLoggedIn && this.isMember) {
+      this.checkPermissions(id);
+    }
+  }
+
+  private checkPermissions(spaceId: string): void {
+    this.spaceService.isBanned(spaceId).subscribe({
+      next: (data) => {
+        this.isBanned = data.banned;
+        if (this.isBanned) {
+          this.interactionMessage = 'Banovani ste sa ovog prostora zbog višestrukih nepojavljivanja.';
+        }
+      },
+      error: (err) => console.error('Greška pri proveri bana:', err)
+    });
+
+    this.spaceService.canComment(spaceId).subscribe({
+      next: (data) => {
+        this.canComment = data.canComment;
+        if (!data.canComment && !this.isBanned) {
+          this.interactionMessage = 'Nemate pravo na komentar. Potrebna je potvrđena rezervacija.';
+        }
+      },
+      error: (err) => console.error('Greška pri proveri komentara:', err)
+    });
+
+    this.spaceService.canReact(spaceId).subscribe({
+      next: (data) => {
+        this.canReact = data.canReact;
+        if (!data.canReact && !this.isBanned) {
+          this.reactMessage = 'Nemate pravo na lajk/dislajk. Potrebna je potvrđena rezervacija.';
+        }
+      },
+      error: (err) => console.error('Greška pri proveri reakcije:', err)
     });
   }
 
@@ -67,6 +117,45 @@ export class SpaceDetailComponent implements OnInit, AfterViewChecked {
 
   isCurrentUserComment(comment: any): boolean {
     return this.currentUserId !== null && comment.memberId === this.currentUserId;
+  }
+
+  onLike(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) return;
+    this.space.likes++;
+    this.spaceService.likeSpace(id).subscribe({
+      next: () => this.checkPermissions(id),
+      error: () => this.space.likes--
+    });
+  }
+
+  onDislike(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) return;
+    this.space.dislikes++;
+    this.spaceService.dislikeSpace(id).subscribe({
+      next: () => this.checkPermissions(id),
+      error: () => this.space.dislikes--
+    });
+  }
+
+  onSubmitComment(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id || !this.commentText.trim()) return;
+
+    this.spaceService.addReview(id, this.commentText.trim()).subscribe({
+      next: () => {
+        this.commentText = '';
+        this.spaceService.getSpaceDetails(id).subscribe({
+          next: (data) => {
+            this.space = data.space;
+            this.lastComments = data.lastComments;
+          }
+        });
+        this.checkPermissions(id);
+      },
+      error: (err) => console.error('Greška pri slanju komentara:', err)
+    });
   }
 
   private isValidImage(url: string): boolean {

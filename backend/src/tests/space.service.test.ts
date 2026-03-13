@@ -5,6 +5,7 @@ import { SpaceService } from '../services/space.service';
 import { SpaceModel } from '../schemas/space.schema';
 import { SpaceElementModel } from '../schemas/space-element.schema';
 import { ReviewModel } from '../schemas/review.schema';
+import { ReactionModel } from '../schemas/reaction.schema';
 import { ReservationModel } from '../schemas/reservation.schema';
 import { UserModel } from '../schemas/user.schema';
 
@@ -18,6 +19,7 @@ const originalInsertMany = SpaceElementModel.insertMany;
 const originalSpaceElementFind = SpaceElementModel.find;
 const originalReviewFind = ReviewModel.find;
 const originalReviewCount: any = ReviewModel.countDocuments;
+const originalReactionCount: any = ReactionModel.countDocuments;
 const originalReservationCount: any = ReservationModel.countDocuments;
 const originalUserFindById = UserModel.findById;
 
@@ -339,22 +341,35 @@ test('SpaceService - addReview', async (t) => {
 test('SpaceService - likeSpace', async (t) => {
     const service = new SpaceService();
 
-    await t.test('increments likes count and returns message', async () => {
+    await t.test('increments likes count when user can react', async () => {
+        (service as any).canUserReact = async () => true;
+        (ReactionModel.prototype.save as any) = async function() { return; };
         let updated: any = null;
         (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { updated = data; return { _id: _id }; };
 
-        const res = await service.likeSpace('s1');
+        const res = await service.likeSpace('m1', 's1');
         assert.strictEqual(res.message, "Prostor je lajkovan.");
         assert.deepStrictEqual(updated, { $inc: { likes: 1 } });
 
         SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
     });
 
+    await t.test('throws if user cannot react', async () => {
+        (service as any).canUserReact = async () => false;
+
+        await assert.rejects(
+            async () => await service.likeSpace('m1', 's1'),
+            { message: "Nemate pravo na lajkovanje ovog prostora." }
+        );
+    });
+
     await t.test('throws if space not found', async () => {
+        (service as any).canUserReact = async () => true;
+        (ReactionModel.prototype.save as any) = async function() { return; };
         (SpaceModel.findByIdAndUpdate as any) = async () => null;
 
         await assert.rejects(
-            async () => await service.likeSpace('missing'),
+            async () => await service.likeSpace('m1', 'missing'),
             { message: "Prostor nije pronađen." }
         );
 
@@ -366,22 +381,35 @@ test('SpaceService - likeSpace', async (t) => {
 test('SpaceService - dislikeSpace', async (t) => {
     const service = new SpaceService();
 
-    await t.test('increments dislikes count and returns message', async () => {
+    await t.test('increments dislikes count when user can react', async () => {
+        (service as any).canUserReact = async () => true;
+        (ReactionModel.prototype.save as any) = async function() { return; };
         let updated: any = null;
         (SpaceModel.findByIdAndUpdate as any) = async (_id: any, data: any) => { updated = data; return { _id: _id }; };
 
-        const res = await service.dislikeSpace('s1');
+        const res = await service.dislikeSpace('m1', 's1');
         assert.strictEqual(res.message, "Prostor je dislajkovan.");
         assert.deepStrictEqual(updated, { $inc: { dislikes: 1 } });
 
         SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
     });
 
+    await t.test('throws if user cannot react', async () => {
+        (service as any).canUserReact = async () => false;
+
+        await assert.rejects(
+            async () => await service.dislikeSpace('m1', 's1'),
+            { message: "Nemate pravo na dislajkovanje ovog prostora." }
+        );
+    });
+
     await t.test('throws if space not found', async () => {
+        (service as any).canUserReact = async () => true;
+        (ReactionModel.prototype.save as any) = async function() { return; };
         (SpaceModel.findByIdAndUpdate as any) = async () => null;
 
         await assert.rejects(
-            async () => await service.dislikeSpace('missing'),
+            async () => await service.dislikeSpace('m1', 'missing'),
             { message: "Prostor nije pronađen." }
         );
 
@@ -504,5 +532,41 @@ test('SpaceService - getSpaceElements', async (t) => {
         assert.deepStrictEqual(res, [{ type: 'test' }]);
         
         SpaceElementModel.find = originalSpaceElementFind;
+    });
+});
+
+
+test('SpaceService - canUserReact', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('returns false when no confirmed reservations', async () => {
+        (ReservationModel.countDocuments as any) = async () => 0;
+
+        const res = await service.canUserReact('m', 's');
+        assert.strictEqual(res, false);
+
+        ReservationModel.countDocuments = originalReservationCount;
+    });
+
+    await t.test('returns true when reservations > reactions', async () => {
+        (ReservationModel.countDocuments as any) = async () => 3;
+        (ReactionModel.countDocuments as any) = async () => 1;
+
+        const res = await service.canUserReact('m', 's');
+        assert.strictEqual(res, true);
+
+        ReservationModel.countDocuments = originalReservationCount;
+        ReactionModel.countDocuments = originalReactionCount;
+    });
+
+    await t.test('returns false when reactions >= reservations', async () => {
+        (ReservationModel.countDocuments as any) = async () => 2;
+        (ReactionModel.countDocuments as any) = async () => 2;
+
+        const res = await service.canUserReact('m', 's');
+        assert.strictEqual(res, false);
+
+        ReservationModel.countDocuments = originalReservationCount;
+        ReactionModel.countDocuments = originalReactionCount;
     });
 });

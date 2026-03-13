@@ -35,6 +35,7 @@ router.post('/:id/review', authMiddleware, (req, res) => spaceController.addRevi
 router.post('/:id/like', authMiddleware, (req, res) => spaceController.likeSpace(req, res));
 router.post('/:id/dislike', authMiddleware, (req, res) => spaceController.dislikeSpace(req, res));
 router.get('/:id/can-comment', authMiddleware, (req, res) => spaceController.canUserComment(req, res));
+router.get('/:id/can-react', authMiddleware, (req, res) => spaceController.canUserReact(req, res));
 router.get('/:id/is-banned', authMiddleware, (req, res) => spaceController.isUserBanned(req, res));
 
 export default router;

@@ -23,4 +23,28 @@ export class SpaceService {
   getSpaceDetails(id: string): Observable<{ space: any; lastComments: any[] }> {
     return this.http.get<{ space: any; lastComments: any[] }>(`${this.apiUrl}/${id}`);
   }
+
+  canComment(id: string): Observable<{ canComment: boolean }> {
+    return this.http.get<{ canComment: boolean }>(`${this.apiUrl}/${id}/can-comment`);
+  }
+
+  isBanned(id: string): Observable<{ banned: boolean }> {
+    return this.http.get<{ banned: boolean }>(`${this.apiUrl}/${id}/is-banned`);
+  }
+
+  canReact(id: string): Observable<{ canReact: boolean }> {
+    return this.http.get<{ canReact: boolean }>(`${this.apiUrl}/${id}/can-react`);
+  }
+
+  likeSpace(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/${id}/like`, {});
+  }
+
+  dislikeSpace(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/${id}/dislike`, {});
+  }
+
+  addReview(id: string, text: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/${id}/review`, { text });
+  }
 }

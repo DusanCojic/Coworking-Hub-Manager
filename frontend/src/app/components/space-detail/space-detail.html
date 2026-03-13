@@ -7,6 +7,16 @@
     <p>Cena po satu: {{ space.pricePerHour }} RSD</p>
     <p>Lajkovi: {{ space.likes }} | Dislajkovi: {{ space.dislikes }}</p>
 
+    @if (isLoggedIn && isMember) {
+      <div>
+        <button (click)="onLike()" [disabled]="isBanned || !canReact">Lajk ({{ space.likes }})</button>
+        <button (click)="onDislike()" [disabled]="isBanned || !canReact">Dislajk ({{ space.dislikes }})</button>
+        @if (reactMessage) {
+          <p>{{ reactMessage }}</p>
+        }
+      </div>
+    }
+
     <div>
       <h2>Galerija</h2>
       <div>
@@ -36,6 +46,21 @@
             <p>{{ comment.text }}</p>
           </div>
         }
+      </div>
+    }
+
+    @if (isLoggedIn && isMember) {
+      <div>
+        <h2>Ostavite komentar</h2>
+        @if (interactionMessage) {
+          <p>{{ interactionMessage }}</p>
+        }
+        <form (ngSubmit)="onSubmitComment()">
+          <div>
+            <textarea [(ngModel)]="commentText" name="commentText" rows="4" placeholder="Unesite komentar..." [disabled]="!canComment || isBanned"></textarea>
+          </div>
+          <button type="submit" [disabled]="!canComment || isBanned || !commentText.trim()">Pošalji komentar</button>
+        </form>
       </div>
     }
 

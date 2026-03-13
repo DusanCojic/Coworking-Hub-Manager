@@ -114,8 +114,9 @@ export class SpaceController {
 
     async likeSpace(req: any, res: Response) {
         try {
+            const memberId = req.user.userId as string;
             const spaceId = req.params.id as string;
-            const result = await spaceService.likeSpace(spaceId);
+            const result = await spaceService.likeSpace(memberId, spaceId);
             res.status(200).json(result);
         } catch (error: any) {
             res.status(400).json({ message: error.message });
@@ -124,11 +125,24 @@ export class SpaceController {
 
     async dislikeSpace(req: any, res: Response) {
         try {
+            const memberId = req.user.userId as string;
             const spaceId = req.params.id as string;
-            const result = await spaceService.dislikeSpace(spaceId);
+            const result = await spaceService.dislikeSpace(memberId, spaceId);
             res.status(200).json(result);
         } catch (error: any) {
             res.status(400).json({ message: error.message });
+        }
+    }
+
+    async canUserReact(req: any, res: Response) {
+        try {
+            const memberId = req.user.userId as string;
+            const spaceId = req.params.id as string;
+            const allowed = await spaceService.canUserReact(memberId, spaceId);
+            res.status(200).json({ canReact: allowed });
+        } 
+        catch (error: any) {
+            res.status(500).json({ message: error.message });
         }
     }
 
