@@ -126,7 +126,7 @@
               <td>{{ space.city }}</td>
               <td>{{ space.address }}</td>
               <td>{{ space.pricePerHour }} RSD</td>
-              <td><a [routerLink]="'/space/' + space._id">DETALJI</a></td>
+              <td><a [routerLink]="'/space/' + space._id" [queryParams]="selectedType ? { type: selectedType } : {}">DETALJI</a></td>
             </tr>
           }
         </tbody>

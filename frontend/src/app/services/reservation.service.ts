@@ -15,4 +15,16 @@ export class ReservationService {
   cancelReservation(id: string): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.apiUrl}/cancel/${id}`, {});
   }
+
+  getCalendarEvents(spaceId: string, elementId: string | null, start: string, end: string, type?: string): Observable<any[]> {
+    let url = `${this.apiUrl}/events?spaceId=${spaceId}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+    if (elementId) url += `&elementId=${elementId}`;
+    if (type) url += `&type=${type}`;
+    return this.http.get<any[]>(url);
+  }
+
+  createReservation(body: { spaceId: string; elementId: string; startTime: string; endTime: string }): Observable<{ message: string }> {
+    console.log(body);
+    return this.http.post<{ message: string }>(this.apiUrl, body);
+  }
 }

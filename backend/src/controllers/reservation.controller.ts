@@ -28,11 +28,12 @@ export class ReservationController {
     async getCalendarEvents(req: Request, res: Response) {
         try {
             const spaceId = req.query.spaceId as string;
-            const elementId = req.query.elementId as string;
+            const elementId = (req.query.elementId as string) || null;
+            const type = (req.query.type as string) || undefined;
             const start = new Date(req.query.start as string);
             const end = new Date(req.query.end as string);
 
-            const events = await reservationService.getCalendarEvents(spaceId, elementId, start, end);
+            const events = await reservationService.getCalendarEvents(spaceId, elementId, start, end, type);
             res.status(200).json(events);
         }
         catch (error: any) {

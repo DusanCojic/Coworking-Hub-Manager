@@ -21,6 +21,9 @@ export class ReservationService {;
         if (startTime >= endTime)
             throw new Error("Početak rezervacije mora biti pre kraja.");
 
+        if (startTime <= new Date())
+            throw new Error("Rezervacija mora biti u budućnosti.");
+
         const sDate = new Date(startTime).setHours(0, 0, 0, 0);
         const eDate = new Date(endTime).setHours(0, 0, 0, 0);
         if (sDate !== eDate)
@@ -42,21 +45,67 @@ export class ReservationService {;
         if (noShowCount >= (space as any).maxViolations)
             throw new Error("Korisnik više ne može da koristi taj prostor zbog previše nedolazaka.");
 
-        const overlap = await ReservationModel.findOne({
-            elementId,
+        const memberOverlap = await ReservationModel.findOne({
+            memberId,
             status: { $in: ['pending', 'confirmed', 'no_show'] },
             $or: [
                 { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
             ]
         });
 
-        if (overlap)
-            throw new Error("Već postoji rezervacija u tom terminu.");
+        if (memberOverlap)
+            throw new Error("Već imate rezervaciju koja se preklapa sa izabranim terminom.");
+
+        let targetElementId = elementId;
+
+        if (element.type === 'open_space') {
+            const openSpaceElements = await SpaceElementModel.find({
+                spaceId,
+                type: 'open_space'
+            });
+
+            const overlapRangeQuery = {
+                status: { $in: ['pending', 'confirmed', 'no_show'] },
+                $or: [
+                    { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
+                ]
+            };
+
+            let selectedElement: any = null;
+
+            for (const openElement of openSpaceElements) {
+                const overlapCount = await ReservationModel.countDocuments({
+                    ...overlapRangeQuery,
+                    elementId: openElement._id
+                });
+
+                if (overlapCount < openElement.capacity) {
+                    selectedElement = openElement;
+                    break;
+                }
+            }
+
+            if (!selectedElement)
+                throw new Error("Termin je popunjen.");
+
+            targetElementId = selectedElement._id.toString();
+        } else {
+            const overlap = await ReservationModel.findOne({
+                elementId,
+                status: { $in: ['pending', 'confirmed', 'no_show'] },
+                $or: [
+                    { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
+                ]
+            });
+
+            if (overlap)
+                throw new Error("Već postoji rezervacija u tom terminu.");
+        }
 
         const reservation = new ReservationModel({
             memberId,
             spaceId,
-            elementId,
+            elementId: targetElementId,
             startTime,
             endTime,
             status: 'pending'
@@ -66,13 +115,21 @@ export class ReservationService {;
         return { message: "Rezervacija je kreirana." };
     }
 
-    async getCalendarEvents(spaceId: string, elementId: string, start: Date, end: Date) {
-        return await ReservationModel.find({
+    async getCalendarEvents(spaceId: string, elementId: string | null, start: Date, end: Date, type?: string) {
+        const query: any = {
             spaceId,
-            elementId,
             status: { $ne: 'canceled' },
             startTime: { $gte: start, $lte: end }
-        }).select('startTime endTime status');
+        };
+
+        if (elementId) {
+            query.elementId = elementId;
+        } else if (type) {
+            const elements = await SpaceElementModel.find({ spaceId, type });
+            query.elementId = { $in: elements.map(e => e._id) };
+        }
+
+        return await ReservationModel.find(query).select('startTime endTime status elementId');
     }
 
     async getMemberReservations(memberId: string) {

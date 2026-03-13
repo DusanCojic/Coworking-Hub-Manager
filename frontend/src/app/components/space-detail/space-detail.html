@@ -64,6 +64,48 @@
       </div>
     }
 
+    @if (searchType && elements.length > 0) {
+      <div>
+        <h2>Kalendar zauzetosti</h2>
+
+        @if (searchType !== 'open_space' && elements.length > 1) {
+          <div>
+            <button (click)="prevElement()" [disabled]="currentElementIndex === 0">&#9664; Ulevo</button>
+            <span> {{ elements[currentElementIndex].name }} ({{ currentElementIndex + 1 }} / {{ elements.length }}) </span>
+            <button (click)="nextElement()" [disabled]="currentElementIndex === elements.length - 1">Udesno &#9654;</button>
+          </div>
+        }
+
+        @if (searchType !== 'open_space' && elements.length === 1) {
+          <p>{{ elements[0].name }}</p>
+        }
+
+        @if (searchType === 'open_space') {
+          <p>Ukupno mesta: {{ openSpaceTotalCapacity }}</p>
+        }
+
+        <div>
+          <button (click)="prevWeek()">&#9664; Prethodna nedelja</button>
+          <button (click)="nextWeek()">Sledeća nedelja &#9654;</button>
+        </div>
+
+        <full-calendar #calendar [options]="calendarOptions"></full-calendar>
+
+        @if (isLoggedIn && isMember && !isBanned) {
+          @if (selectionComplete) {
+            <div>
+              <p>Izabrani termin: {{ formatSelection() }}</p>
+              <button (click)="onReserve()" [disabled]="reservationInProgress">Rezerviši</button>
+            </div>
+          }
+        }
+
+        @if (reservationMessage) {
+          <p>{{ reservationMessage }}</p>
+        }
+      </div>
+    }
+
     <p><a routerLink="/">Nazad na početnu</a></p>
   </div>
 }

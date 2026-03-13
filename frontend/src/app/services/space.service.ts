@@ -47,4 +47,8 @@ export class SpaceService {
   addReview(id: string, text: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.apiUrl}/${id}/review`, { text });
   }
+
+  getSpaceElements(spaceId: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/${spaceId}/elements`);
+  }
 }

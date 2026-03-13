@@ -16,10 +16,12 @@ const origSpaceFindById = SpaceModel.findById;
 const origSpaceFind = SpaceModel.find;
 const origSpaceFindOne = SpaceModel.findOne;
 const origElFindById = SpaceElementModel.findById;
+const origElFind = SpaceElementModel.find;
 
 const validId = () => new mongoose.Types.ObjectId().toString();
 
 const now = new Date();
+const future = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
 test('ReservationService - createReservation', async (t) => {
     const service = new ReservationService();
@@ -39,9 +41,17 @@ test('ReservationService - createReservation', async (t) => {
         );
     });
 
+    await t.test('must be in the future', async () => {
+        const past = new Date(now.getTime() - 60000);
+        await assert.rejects(
+            async () => await service.createReservation(validId(), validId(), validId(), past, new Date(past.getTime() + 3600000)),
+            { message: "Rezervacija mora biti u budućnosti." }
+        );
+    });
+
     await t.test('must be within one day', async () => {
-        const s = new Date('2025-01-01T10:00:00Z');
-        const e = new Date('2025-01-02T11:00:00Z');
+        const s = new Date(future.getTime());
+        const e = new Date(future.getTime() + 25 * 60 * 60 * 1000);
         await assert.rejects(
             async () => await service.createReservation(validId(), validId(), validId(), s, e),
             { message: "Rezervacija mora biti unutar jednog dana." }
@@ -51,7 +61,7 @@ test('ReservationService - createReservation', async (t) => {
     await t.test('space must exist', async () => {
         (SpaceModel.findById as any) = async () => null;
         await assert.rejects(
-            async () => await service.createReservation(validId(), validId(), validId(), now, new Date(now.getTime() + 1000)),
+            async () => await service.createReservation(validId(), validId(), validId(), future, new Date(future.getTime() + 1000)),
             { message: "Prostor ne postoji." }
         );
         SpaceModel.findById = origSpaceFindById;
@@ -62,12 +72,12 @@ test('ReservationService - createReservation', async (t) => {
         (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
         (SpaceElementModel.findById as any) = async () => null;
         await assert.rejects(
-            async () => await service.createReservation(validId(), sid, validId(), now, new Date(now.getTime() + 1000)),
+            async () => await service.createReservation(validId(), sid, validId(), future, new Date(future.getTime() + 1000)),
             { message: "Element ne pripada izabranom prostoru." }
         );
         (SpaceElementModel.findById as any) = async () => ({ spaceId: new mongoose.Types.ObjectId() });
         await assert.rejects(
-            async () => await service.createReservation(validId(), sid, validId(), now, new Date(now.getTime() + 1000)),
+            async () => await service.createReservation(validId(), sid, validId(), future, new Date(future.getTime() + 1000)),
             { message: "Element ne pripada izabranom prostoru." }
         );
         SpaceModel.findById = origSpaceFindById;
@@ -83,7 +93,7 @@ test('ReservationService - createReservation', async (t) => {
         (ReservationModel.countDocuments as any) = async () => 2;
 
         await assert.rejects(
-            async () => await service.createReservation(mid, sid, eid, now, new Date(now.getTime() + 1000)),
+            async () => await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000)),
             { message: "Korisnik više ne može da koristi taj prostor zbog previše nedolazaka." }
         );
 
@@ -99,10 +109,14 @@ test('ReservationService - createReservation', async (t) => {
         (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
         (SpaceElementModel.findById as any) = async () => ({ spaceId: new mongoose.Types.ObjectId(sid) });
         (ReservationModel.countDocuments as any) = async () => 0;
-        (ReservationModel.findOne as any) = async () => ({ _id: 'foo' });
+        let callIndex = 0;
+        (ReservationModel.findOne as any) = async () => {
+            callIndex++;
+            return callIndex === 1 ? null : { _id: 'foo' };
+        };
 
         await assert.rejects(
-            async () => await service.createReservation(mid, sid, eid, now, new Date(now.getTime() + 1000)),
+            async () => await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000)),
             { message: "Već postoji rezervacija u tom terminu." }
         );
 
@@ -110,6 +124,27 @@ test('ReservationService - createReservation', async (t) => {
         SpaceModel.findById = origSpaceFindById;
         SpaceElementModel.findById = origElFindById;
         ReservationModel.countDocuments = origResCount;
+    });
+
+    await t.test('member cannot create overlapping reservation', async () => {
+        const sid = validId();
+        const mid = validId();
+        const eid = validId();
+
+        (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
+        (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid), type: 'office', capacity: 1 });
+        (ReservationModel.countDocuments as any) = async () => 0;
+        (ReservationModel.findOne as any) = async () => ({ _id: 'member-existing' });
+
+        await assert.rejects(
+            async () => await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000)),
+            { message: "Već imate rezervaciju koja se preklapa sa izabranim terminom." }
+        );
+
+        ReservationModel.findOne = origResFindOne;
+        ReservationModel.countDocuments = origResCount;
+        SpaceModel.findById = origSpaceFindById;
+        SpaceElementModel.findById = origElFindById;
     });
 
     await t.test('success case', async () => {
@@ -120,10 +155,14 @@ test('ReservationService - createReservation', async (t) => {
         (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
         (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid) });
         (ReservationModel.countDocuments as any) = async () => 0;
-        (ReservationModel.findOne as any) = async () => null;
+        let callIndex = 0;
+        (ReservationModel.findOne as any) = async () => {
+            callIndex++;
+            return null;
+        };
         (ReservationModel.prototype.save as any) = async function(this: any) { saved = this; };
 
-        const result = await service.createReservation(mid, sid, eid, now, new Date(now.getTime() + 1000));
+        const result = await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000));
         assert.strictEqual(result.message, "Rezervacija je kreirana.");
         assert.strictEqual(saved.memberId.toString(), mid);
         assert.strictEqual(saved.spaceId.toString(), sid);
@@ -136,12 +175,115 @@ test('ReservationService - createReservation', async (t) => {
         SpaceModel.findById = origSpaceFindById;
         SpaceElementModel.findById = origElFindById;
     });
+
+    await t.test('open_space allows overlap until capacity is reached', async () => {
+        const sid = validId();
+        const mid = validId();
+        const eid = validId();
+        const altEid = validId();
+        let saved: any = null;
+
+        (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
+        (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid), type: 'open_space', capacity: 2 });
+        (SpaceElementModel.find as any) = async () => ([
+            { _id: new mongoose.Types.ObjectId(eid), capacity: 2 },
+            { _id: new mongoose.Types.ObjectId(altEid), capacity: 2 }
+        ]);
+        let callIndex = 0;
+        (ReservationModel.countDocuments as any) = async () => {
+            callIndex++;
+            return callIndex === 1 ? 0 : 1;
+        };
+        (ReservationModel.findOne as any) = async () => null;
+        (ReservationModel.prototype.save as any) = async function(this: any) { saved = this; };
+
+        const result = await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000));
+        assert.strictEqual(result.message, "Rezervacija je kreirana.");
+        assert.strictEqual(saved.memberId.toString(), mid);
+        assert.strictEqual(saved.spaceId.toString(), sid);
+        assert.strictEqual(saved.elementId.toString(), eid);
+
+        ReservationModel.prototype.save = origResPrototypeSave;
+        ReservationModel.countDocuments = origResCount;
+        ReservationModel.findOne = origResFindOne;
+        SpaceModel.findById = origSpaceFindById;
+        SpaceElementModel.find = origElFind;
+        SpaceElementModel.findById = origElFindById;
+    });
+
+    await t.test('open_space rejects reservation when capacity is full', async () => {
+        const sid = validId();
+        const mid = validId();
+        const eid = validId();
+        const altEid = validId();
+
+        (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
+        (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid), type: 'open_space', capacity: 2 });
+        (SpaceElementModel.find as any) = async () => ([
+            { _id: new mongoose.Types.ObjectId(eid), capacity: 2 },
+            { _id: new mongoose.Types.ObjectId(altEid), capacity: 1 }
+        ]);
+        let callIndex = 0;
+        (ReservationModel.countDocuments as any) = async () => {
+            callIndex++;
+            if (callIndex === 1) return 0;
+            if (callIndex === 2) return 2;
+            return 1;
+        };
+        (ReservationModel.findOne as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000)),
+            { message: "Termin je popunjen." }
+        );
+
+        ReservationModel.findOne = origResFindOne;
+        ReservationModel.countDocuments = origResCount;
+        SpaceModel.findById = origSpaceFindById;
+        SpaceElementModel.find = origElFind;
+        SpaceElementModel.findById = origElFindById;
+    });
+
+    await t.test('open_space selects another element when requested one is full', async () => {
+        const sid = validId();
+        const mid = validId();
+        const fullEid = validId();
+        const freeEid = validId();
+        let saved: any = null;
+
+        (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
+        (SpaceElementModel.findById as any) = async () => ({ _id: fullEid, spaceId: new mongoose.Types.ObjectId(sid), type: 'open_space', capacity: 1 });
+        (SpaceElementModel.find as any) = async () => ([
+            { _id: new mongoose.Types.ObjectId(fullEid), capacity: 1 },
+            { _id: new mongoose.Types.ObjectId(freeEid), capacity: 2 }
+        ]);
+
+        (ReservationModel.countDocuments as any) = async (query: any) => {
+            if (query.status === 'no_show') return 0;
+            if (query.elementId.toString() === fullEid) return 1;
+            if (query.elementId.toString() === freeEid) return 0;
+            return 0;
+        };
+        (ReservationModel.findOne as any) = async () => null;
+        (ReservationModel.prototype.save as any) = async function(this: any) { saved = this; };
+
+        const result = await service.createReservation(mid, sid, fullEid, future, new Date(future.getTime() + 1000));
+        assert.strictEqual(result.message, "Rezervacija je kreirana.");
+        assert.strictEqual(saved.elementId.toString(), freeEid);
+
+        ReservationModel.prototype.save = origResPrototypeSave;
+        ReservationModel.findOne = origResFindOne;
+        ReservationModel.countDocuments = origResCount;
+        SpaceModel.findById = origSpaceFindById;
+        SpaceElementModel.find = origElFind;
+        SpaceElementModel.findById = origElFindById;
+    });
 });
 
 
 test('ReservationService - getCalendarEvents', async (t) => {
     const service = new ReservationService();
-    await t.test('forwards correct query', async () => {
+    await t.test('forwards correct query with elementId', async () => {
         const s = validId();
         const e = validId();
         const start = new Date();
@@ -157,6 +299,29 @@ test('ReservationService - getCalendarEvents', async (t) => {
         };
         const res = await service.getCalendarEvents(s, e, start, end);
         assert.deepStrictEqual(res, ['ok']);
+        ReservationModel.find = origResFind;
+    });
+
+    await t.test('queries by type when elementId is null', async () => {
+        const s = validId();
+        const el1 = new mongoose.Types.ObjectId();
+        const el2 = new mongoose.Types.ObjectId();
+        const start = new Date();
+        const end = new Date();
+        (SpaceElementModel.find as any) = async (query: any) => {
+            assert.strictEqual(query.spaceId, s);
+            assert.strictEqual(query.type, 'open_space');
+            return [{ _id: el1 }, { _id: el2 }];
+        };
+        (ReservationModel.find as any) = (query: any) => {
+            assert.strictEqual(query.spaceId, s);
+            assert.deepStrictEqual(query.elementId, { $in: [el1, el2] });
+            assert.deepStrictEqual(query.status, { $ne: 'canceled' });
+            return { select: (_: any) => ['ok'] };
+        };
+        const res = await service.getCalendarEvents(s, null, start, end, 'open_space');
+        assert.deepStrictEqual(res, ['ok']);
+        SpaceElementModel.find = origElFind;
         ReservationModel.find = origResFind;
     });
 });
