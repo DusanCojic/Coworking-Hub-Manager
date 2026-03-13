@@ -1,0 +1,37 @@
+@if (space) {
+  <div>
+    <h1>{{ space.name }}</h1>
+    <p>{{ space.city }}, {{ space.address }}</p>
+    <p>{{ space.description }}</p>
+    <p>Kompanija: {{ space.companyName }}</p>
+    <p>Cena po satu: {{ space.pricePerHour }} RSD</p>
+    <p>Lajkovi: {{ space.likes }} | Dislajkovi: {{ space.dislikes }}</p>
+
+    <div>
+      <h2>Galerija</h2>
+      <div>
+        <img [src]="selectedImage" alt="Glavna slika" width="600" />
+      </div>
+      <div>
+        <img [src]="space.mainImage" alt="Glavna slika" width="100" (click)="selectImage(space.mainImage)" />
+        @for (img of space.gallery; track img) {
+          <img [src]="img" alt="Galerija" width="100" (click)="selectImage(img)" />
+        }
+      </div>
+    </div>
+
+    @if (lastComments.length > 0) {
+      <div>
+        <h2>Poslednje recenzije</h2>
+        @for (comment of lastComments; track comment._id) {
+          <div>
+            <p><strong>{{ comment.username }}</strong></p>
+            <p>{{ comment.text }}</p>
+          </div>
+        }
+      </div>
+    }
+
+    <p><a routerLink="/">Nazad na početnu</a></p>
+  </div>
+}

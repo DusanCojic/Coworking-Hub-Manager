@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { SpaceController } from '../controllers/space.controller';
-import { authMiddleware, adminOnly, managerOnly } from '../middleware/auth.middleware';
+import { authMiddleware, adminOnly, managerOnly, optionalAuth } from '../middleware/auth.middleware';
 import { spaceUpload } from '../middleware/upload.middleware';
 
 const router = Router();
@@ -29,8 +29,8 @@ router.get('/cities', (req, res) => spaceController.getActiveCities(req, res));
 router.get('/:id', (req, res) => spaceController.getSpaceDetails(req, res));
 router.get('/:id/elements', (req, res) => spaceController.getSpaceElements(req, res));
 
-// member endpoints
-router.post('/search', authMiddleware, (req, res) => spaceController.searchSpaces(req, res));
+// public search (optionalAuth for role-based filtering)
+router.post('/search', optionalAuth, (req, res) => spaceController.searchSpaces(req, res));
 router.post('/:id/review', authMiddleware, (req, res) => spaceController.addReview(req, res));
 router.post('/:id/like', authMiddleware, (req, res) => spaceController.likeSpace(req, res));
 router.post('/:id/dislike', authMiddleware, (req, res) => spaceController.dislikeSpace(req, res));

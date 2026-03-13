@@ -4,12 +4,15 @@ import { AdminLoginComponent } from './components/admin-login/admin-login';
 import { RegisterComponent } from './components/register/register';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
 import { ResetPasswordComponent } from './components/reset-password/reset-password';
+import { LandingComponent } from './components/guest/guest';
+import { SpaceDetailComponent } from './components/space-detail/space-detail';
 
 export const routes: Routes = [
+  { path: '', component: LandingComponent },
   { path: 'login', component: LoginComponent },
   { path: 'admin-login', component: AdminLoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
-  { path: '', redirectTo: 'login', pathMatch: 'full' }
+  { path: 'space/:id', component: SpaceDetailComponent }
 ];

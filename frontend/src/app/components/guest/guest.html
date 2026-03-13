@@ -1,0 +1,97 @@
+<div>
+  <h1>Coworking Hub Manager</h1>
+
+  <div>
+    <h2>Statistika</h2>
+    <p>Ukupan broj prostora: {{ totalSpaces }}</p>
+  </div>
+
+  <div>
+    <h2>TOP 5 prostora</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Naziv</th>
+          <th>Grad</th>
+          <th>Adresa</th>
+          <th>Lajkovi</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (space of topSpaces; track space._id) {
+          <tr>
+            <td>{{ space.name }}</td>
+            <td>{{ space.city }}</td>
+            <td>{{ space.address }}</td>
+            <td>{{ space.likes }}</td>
+            <td><a [routerLink]="'/space/' + space._id">DETALJI</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <h2>Pretraga prostora</h2>
+    <form (ngSubmit)="onSearch()">
+      <div>
+        <label for="searchName">Naziv</label>
+        <input id="searchName" type="text" [(ngModel)]="searchName" name="searchName" placeholder="Unesite naziv prostora" />
+      </div>
+
+      <div>
+        <label for="searchCities">Gradovi</label>
+        <select id="searchCities" multiple (change)="onCitySelectionChange($event)">
+          @for (city of cities; track city) {
+            <option [value]="city">{{ city }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="submit">Pretraži</button>
+    </form>
+  </div>
+
+  @if (searchResults.length > 0) {
+    <div>
+      <h2>Rezultati pretrage</h2>
+      <table>
+        <thead>
+          <tr>
+            <th (click)="sortBy('name')">
+              Naziv
+              @if (sortColumn === 'name') {
+                {{ sortDirection === 'asc' ? '▲' : '▼' }}
+              }
+            </th>
+            <th (click)="sortBy('city')">
+              Grad
+              @if (sortColumn === 'city') {
+                {{ sortDirection === 'asc' ? '▲' : '▼' }}
+              }
+            </th>
+            <th>Adresa</th>
+            <th>Cena po satu</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (space of searchResults; track space._id) {
+            <tr>
+              <td>{{ space.name }}</td>
+              <td>{{ space.city }}</td>
+              <td>{{ space.address }}</td>
+              <td>{{ space.pricePerHour }} RSD</td>
+              <td><a [routerLink]="'/space/' + space._id">DETALJI</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div>
+    <p><a routerLink="/login">Prijavi se</a> | <a routerLink="/register">Registruj se</a></p>
+  </div>
+</div>
