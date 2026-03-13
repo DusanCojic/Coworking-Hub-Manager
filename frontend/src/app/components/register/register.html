@@ -1,0 +1,89 @@
+<div>
+  <h2>Registracija</h2>
+  <p>Kreirajte novi nalog</p>
+
+  @if (errorMessage) {
+    <div>
+      <p>{{ errorMessage }}</p>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div>
+      <p>{{ successMessage }}</p>
+    </div>
+  }
+
+  <form (ngSubmit)="onSubmit()">
+    <div>
+      <label for="role">Tip korisnika</label>
+      <select id="role" [(ngModel)]="role" name="role">
+        <option value="member">Član mreže</option>
+        <option value="manager">Menadžer prostora</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="username">Korisničko ime</label>
+      <input id="username" type="text" [(ngModel)]="username" name="username" placeholder="Unesite korisničko ime" />
+    </div>
+
+    <div>
+      <label for="password">Lozinka</label>
+      <input id="password" type="password" [(ngModel)]="password" name="password" placeholder="Unesite lozinku" />
+    </div>
+
+    <div>
+      <label for="firstName">Ime</label>
+      <input id="firstName" type="text" [(ngModel)]="firstName" name="firstName" placeholder="Unesite ime" />
+    </div>
+
+    <div>
+      <label for="lastName">Prezime</label>
+      <input id="lastName" type="text" [(ngModel)]="lastName" name="lastName" placeholder="Unesite prezime" />
+    </div>
+
+    <div>
+      <label for="email">E-mail adresa</label>
+      <input id="email" type="email" [(ngModel)]="email" name="email" placeholder="Unesite email adresu" />
+    </div>
+
+    <div>
+      <label for="phone">Kontakt telefon</label>
+      <input id="phone" type="text" [(ngModel)]="phone" name="phone" placeholder="Unesite kontakt telefon" />
+    </div>
+
+    <div>
+      <label for="profilePicture">Profilna slika</label>
+      <input id="profilePicture" type="file" (change)="onFileSelected($event)" accept="image/jpeg,image/png" />
+    </div>
+
+    @if (role === 'manager') {
+      <div>
+        <label for="companyName">Naziv firme</label>
+        <input id="companyName" type="text" [(ngModel)]="companyName" name="companyName" placeholder="Unesite naziv firme" />
+      </div>
+
+      <div>
+        <label for="companyAddress">Adresa sedišta</label>
+        <input id="companyAddress" type="text" [(ngModel)]="companyAddress" name="companyAddress" placeholder="Unesite adresu sedišta" />
+      </div>
+
+      <div>
+        <label for="companyId">Matični broj</label>
+        <input id="companyId" type="text" [(ngModel)]="companyId" name="companyId" placeholder="Unesite matični broj (8 cifara)" />
+      </div>
+
+      <div>
+        <label for="pib">PIB</label>
+        <input id="pib" type="text" [(ngModel)]="pib" name="pib" placeholder="Unesite PIB (9 cifara)" />
+      </div>
+    }
+
+    <button type="submit">Registruj se</button>
+  </form>
+
+  <p>
+    Već imate nalog? <a routerLink="/login">Prijavite se</a>
+  </p>
+</div>

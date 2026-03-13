@@ -1,0 +1,23 @@
+<div>
+  <h2>Admin Prijava</h2>
+
+  @if (errorMessage) {
+    <div>
+      <p>{{ errorMessage }}</p>
+    </div>
+  }
+
+  <form (ngSubmit)="onSubmit()">
+    <div>
+      <label for="username">Korisničko ime</label>
+      <input id="username" type="text" [(ngModel)]="username" name="username" placeholder="Unesite korisničko ime" />
+    </div>
+
+    <div>
+      <label for="password">Lozinka</label>
+      <input id="password" type="password" [(ngModel)]="password" name="password" placeholder="Unesite lozinku" />
+    </div>
+
+    <button type="submit">Prijavi se</button>
+  </form>
+</div>
