@@ -187,7 +187,6 @@ export class SpaceService {
         });
 
         await newReview.save();
-        // ratings (likes/dislikes) are handled by separate endpoints now
         return { message: "Recenzija uspešno dodata." };
     }
 
