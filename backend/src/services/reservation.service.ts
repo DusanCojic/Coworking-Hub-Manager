@@ -45,17 +45,6 @@ export class ReservationService {;
         if (noShowCount >= (space as any).maxViolations)
             throw new Error("Korisnik više ne može da koristi taj prostor zbog previše nedolazaka.");
 
-        const memberOverlap = await ReservationModel.findOne({
-            memberId,
-            status: { $in: ['pending', 'confirmed', 'no_show'] },
-            $or: [
-                { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
-            ]
-        });
-
-        if (memberOverlap)
-            throw new Error("Već imate rezervaciju koja se preklapa sa izabranim terminom.");
-
         let targetElementId = elementId;
 
         if (element.type === 'open_space') {
@@ -101,6 +90,18 @@ export class ReservationService {;
             if (overlap)
                 throw new Error("Već postoji rezervacija u tom terminu.");
         }
+
+        const memberElementOverlap = await ReservationModel.findOne({
+            memberId,
+            elementId: targetElementId,
+            status: { $in: ['pending', 'confirmed', 'no_show'] },
+            $or: [
+                { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
+            ]
+        });
+
+        if (memberElementOverlap)
+            throw new Error("Već imate rezervaciju za ovaj element u izabranom terminu.");
 
         const reservation = new ReservationModel({
             memberId,

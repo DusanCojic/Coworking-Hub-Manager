@@ -112,7 +112,7 @@ test('ReservationService - createReservation', async (t) => {
         let callIndex = 0;
         (ReservationModel.findOne as any) = async () => {
             callIndex++;
-            return callIndex === 1 ? null : { _id: 'foo' };
+            return callIndex === 1 ? { _id: 'foo' } : null;
         };
 
         await assert.rejects(
@@ -126,7 +126,36 @@ test('ReservationService - createReservation', async (t) => {
         ReservationModel.countDocuments = origResCount;
     });
 
-    await t.test('member cannot create overlapping reservation', async () => {
+    await t.test('member can create overlapping reservation on different element', async () => {
+        const sid = validId();
+        const mid = validId();
+        const eid = validId();
+        let saved: any = null;
+
+        (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
+        (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid), type: 'office', capacity: 1 });
+        (ReservationModel.countDocuments as any) = async () => 0;
+        (ReservationModel.findOne as any) = async (query: any) => {
+            if (query.memberId && !query.elementId) {
+                throw new Error('Global member overlap check should not be used.');
+            }
+            return null;
+        };
+        (ReservationModel.prototype.save as any) = async function(this: any) { saved = this; };
+
+        const result = await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000));
+        assert.strictEqual(result.message, "Rezervacija je kreirana.");
+        assert.strictEqual(saved.memberId.toString(), mid);
+        assert.strictEqual(saved.elementId.toString(), eid);
+
+        ReservationModel.prototype.save = origResPrototypeSave;
+        ReservationModel.findOne = origResFindOne;
+        ReservationModel.countDocuments = origResCount;
+        SpaceModel.findById = origSpaceFindById;
+        SpaceElementModel.findById = origElFindById;
+    });
+
+    await t.test('member cannot create overlapping reservation for same element', async () => {
         const sid = validId();
         const mid = validId();
         const eid = validId();
@@ -134,11 +163,16 @@ test('ReservationService - createReservation', async (t) => {
         (SpaceModel.findById as any) = async () => ({ _id: sid, maxViolations: 5 });
         (SpaceElementModel.findById as any) = async () => ({ _id: eid, spaceId: new mongoose.Types.ObjectId(sid), type: 'office', capacity: 1 });
         (ReservationModel.countDocuments as any) = async () => 0;
-        (ReservationModel.findOne as any) = async () => ({ _id: 'member-existing' });
+
+        let callIndex = 0;
+        (ReservationModel.findOne as any) = async () => {
+            callIndex++;
+            return callIndex === 1 ? null : { _id: 'member-existing-on-same-element' };
+        };
 
         await assert.rejects(
             async () => await service.createReservation(mid, sid, eid, future, new Date(future.getTime() + 1000)),
-            { message: "Već imate rezervaciju koja se preklapa sa izabranim terminom." }
+            { message: "Već imate rezervaciju za ovaj element u izabranom terminu." }
         );
 
         ReservationModel.findOne = origResFindOne;
