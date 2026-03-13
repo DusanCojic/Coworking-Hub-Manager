@@ -4,8 +4,9 @@ import { AdminLoginComponent } from './components/admin-login/admin-login';
 import { RegisterComponent } from './components/register/register';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
 import { ResetPasswordComponent } from './components/reset-password/reset-password';
-import { LandingComponent } from './components/guest/guest';
+import { LandingComponent } from './components/landing-page/landing-page';
 import { SpaceDetailComponent } from './components/space-detail/space-detail';
+import { ProfileComponent } from './components/profile/profile';
 
 export const routes: Routes = [
   { path: '', component: LandingComponent },
@@ -14,5 +15,6 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
-  { path: 'space/:id', component: SpaceDetailComponent }
+  { path: 'space/:id', component: SpaceDetailComponent },
+  { path: 'profile', component: ProfileComponent }
 ];

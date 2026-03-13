@@ -74,10 +74,10 @@ export class AuthService {
 
     switch (user.role) {
       case 'member':
-        this.router.navigate(['/member']);
+        this.router.navigate(['/']);
         break;
       case 'manager':
-        this.router.navigate(['/manager']);
+        this.router.navigate(['/']);
         break;
       case 'admin':
         this.router.navigate(['/admin']);

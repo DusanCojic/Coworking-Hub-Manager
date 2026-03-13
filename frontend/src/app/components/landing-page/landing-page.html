@@ -1,6 +1,13 @@
 <div>
   <h1>Coworking Hub Manager</h1>
 
+  @if (isLoggedIn) {
+    <div>
+      <a routerLink="/profile">Profil</a>
+      <button (click)="logout()">Odjavi se</button>
+    </div>
+  }
+
   <div>
     <h2>Statistika</h2>
     <p>Ukupan broj prostora: {{ totalSpaces }}</p>
@@ -91,7 +98,9 @@
     </div>
   }
 
-  <div>
-    <p><a routerLink="/login">Prijavi se</a> | <a routerLink="/register">Registruj se</a></p>
-  </div>
+  @if (!isLoggedIn) {
+    <div>
+      <p><a routerLink="/login">Prijavi se</a> | <a routerLink="/register">Registruj se</a></p>
+    </div>
+  }
 </div>

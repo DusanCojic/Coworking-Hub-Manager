@@ -2,12 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SpaceService } from '../../services/space.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  templateUrl: './guest.html'
+  templateUrl: './landing-page.html'
 })
 export class LandingComponent implements OnInit {
   totalSpaces = 0;
@@ -21,7 +22,14 @@ export class LandingComponent implements OnInit {
   sortColumn: 'name' | 'city' | '' = '';
   sortDirection: 'asc' | 'desc' = 'asc';
 
-  constructor(private spaceService: SpaceService) {}
+  constructor(
+    private spaceService: SpaceService,
+    private authService: AuthService
+  ) {}
+
+  get isLoggedIn(): boolean {
+    return this.authService.isLoggedIn();
+  }
 
   ngOnInit(): void {
     this.spaceService.getCountAndTop5().subscribe({
@@ -36,6 +44,10 @@ export class LandingComponent implements OnInit {
       next: (cities) => this.cities = cities,
       error: (err) => console.error('Greška:', err)
     });
+  }
+
+  logout(): void {
+    this.authService.logout();
   }
 
   onCitySelectionChange(event: Event): void {

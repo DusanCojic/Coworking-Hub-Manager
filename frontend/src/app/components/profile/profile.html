@@ -1,0 +1,122 @@
+<div>
+  <h1>Moj profil</h1>
+
+  @if (profile) {
+    @if (profileMessage) {
+      <div>
+        <p>{{ profileMessage }}</p>
+      </div>
+    }
+
+    @if (profileError) {
+      <div>
+        <p>{{ profileError }}</p>
+      </div>
+    }
+
+    <div>
+      <p><strong>Korisničko ime:</strong> {{ profile.username }}</p>
+      @if (profile.profilePicture) {
+        <img [src]="'http://localhost:4000' + profile.profilePicture" alt="Profilna slika" width="150" />
+      }
+    </div>
+
+    <form (ngSubmit)="onUpdateProfile()">
+      <div>
+        <label for="editFirstName">Ime</label>
+        <input id="editFirstName" type="text" [(ngModel)]="editFirstName" name="editFirstName" />
+      </div>
+
+      <div>
+        <label for="editLastName">Prezime</label>
+        <input id="editLastName" type="text" [(ngModel)]="editLastName" name="editLastName" />
+      </div>
+
+      <div>
+        <label for="editEmail">E-mail</label>
+        <input id="editEmail" type="email" [(ngModel)]="editEmail" name="editEmail" />
+      </div>
+
+      <div>
+        <label for="editPhone">Telefon</label>
+        <input id="editPhone" type="text" [(ngModel)]="editPhone" name="editPhone" />
+      </div>
+
+      <div>
+        <label for="editProfilePicture">Profilna slika</label>
+        <input id="editProfilePicture" type="file" (change)="onProfileFileSelected($event)" accept="image/jpeg,image/png" />
+      </div>
+
+      <button type="submit">Ažuriraj profil</button>
+    </form>
+
+    <div>
+      <h2>Moje rezervacije</h2>
+
+      @if (reservations.length > 0) {
+        <table>
+          <thead>
+            <tr>
+              <th (click)="sortResBy('spaceName')">
+                Naziv prostora
+                @if (resSortColumn === 'spaceName') {
+                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                }
+              </th>
+              <th (click)="sortResBy('city')">
+                Grad
+                @if (resSortColumn === 'city') {
+                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                }
+              </th>
+              <th (click)="sortResBy('startTime')">
+                Termin OD
+                @if (resSortColumn === 'startTime') {
+                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                }
+              </th>
+              <th (click)="sortResBy('endTime')">
+                Termin DO
+                @if (resSortColumn === 'endTime') {
+                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                }
+              </th>
+              <th (click)="sortResBy('status')">
+                Status
+                @if (resSortColumn === 'status') {
+                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                }
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (res of reservations; track res._id) {
+              <tr>
+                <td>{{ res.spaceId?.name }}</td>
+                <td>{{ res.spaceId?.city }}</td>
+                <td>{{ res.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                <td>{{ res.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                <td>{{ res.status }}</td>
+                <td>
+                  @if (canCancel(res)) {
+                    <button (click)="onCancel(res._id)">Otkaži</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p>Nemate rezervacija.</p>
+      }
+    </div>
+  }
+
+  <div>
+    <p>
+      <a routerLink="/">Nazad na početnu</a>
+    </p>
+    <button (click)="logout()">Odjavi se</button>
+  </div>
+</div>
