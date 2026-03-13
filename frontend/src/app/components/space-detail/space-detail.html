@@ -20,11 +20,18 @@
       </div>
     </div>
 
+    <div>
+      <h2>Lokacija</h2>
+      <div id="space-map" style="height: 400px; width: 100%;"></div>
+    </div>
+
     @if (lastComments.length > 0) {
       <div>
         <h2>Poslednje recenzije</h2>
         @for (comment of lastComments; track comment._id) {
-          <div>
+          <div [style.border]="isCurrentUserComment(comment) ? '2px solid #4a90d9' : 'none'"
+               [style.padding]="isCurrentUserComment(comment) ? '8px' : '0'"
+               [style.border-radius]="isCurrentUserComment(comment) ? '6px' : '0'">
             <p><strong>{{ comment.username }}</strong></p>
             <p>{{ comment.text }}</p>
           </div>

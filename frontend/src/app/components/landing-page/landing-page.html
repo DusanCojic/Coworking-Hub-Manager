@@ -56,6 +56,42 @@
         </select>
       </div>
 
+      @if (isLoggedIn) {
+        <div>
+          <label>Tip prostora</label>
+          <div>
+            <label>
+              <input type="checkbox"
+                [checked]="selectedType === 'open_space'"
+                [disabled]="selectedType !== '' && selectedType !== 'open_space'"
+                (change)="onTypeChange('open_space')" />
+              Radni sto
+            </label>
+            <label>
+              <input type="checkbox"
+                [checked]="selectedType === 'office'"
+                [disabled]="selectedType !== '' && selectedType !== 'office'"
+                (change)="onTypeChange('office')" />
+              Kancelarija
+            </label>
+            <label>
+              <input type="checkbox"
+                [checked]="selectedType === 'conference_room'"
+                [disabled]="selectedType !== '' && selectedType !== 'conference_room'"
+                (change)="onTypeChange('conference_room')" />
+              Konferencijska sala
+            </label>
+          </div>
+        </div>
+
+        @if (selectedType === 'office') {
+          <div>
+            <label for="capacity">Kapacitet (broj osoba)</label>
+            <input id="capacity" type="number" [(ngModel)]="capacity" name="capacity" min="1" placeholder="Unesite kapacitet" />
+          </div>
+        }
+      }
+
       <button type="submit">Pretraži</button>
     </form>
   </div>

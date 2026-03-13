@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, AfterViewChecked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SpaceService } from '../../services/space.service';
+import { AuthService } from '../../services/auth.service';
+
+declare var L: any;
 
 @Component({
   selector: 'app-space-detail',
@@ -8,14 +11,23 @@ import { SpaceService } from '../../services/space.service';
   imports: [RouterLink],
   templateUrl: './space-detail.html'
 })
-export class SpaceDetailComponent implements OnInit {
+export class SpaceDetailComponent implements OnInit, AfterViewChecked {
   space: any = null;
   lastComments: any[] = [];
   selectedImage = '';
+  currentUserId: string | null = null;
+  private mapInitialized = false;
 
-  constructor(private route: ActivatedRoute, private spaceService: SpaceService) {}
+  constructor(
+    private route: ActivatedRoute,
+    private spaceService: SpaceService,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
+    const user = this.authService.getUser();
+    if (user) this.currentUserId = user.id;
+
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
 
@@ -33,6 +45,28 @@ export class SpaceDetailComponent implements OnInit {
       },
       error: (err) => console.error('Greška:', err)
     });
+  }
+
+  ngAfterViewChecked(): void {
+    if (this.space && !this.mapInitialized) {
+      const mapContainer = document.getElementById('space-map');
+      if (mapContainer) {
+        this.mapInitialized = true;
+        const lat = this.space.location?.lat;
+        const lng = this.space.location?.lng;
+        if (lat && lng) {
+          const map = L.map('space-map').setView([lat, lng], 15);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+          }).addTo(map);
+          L.marker([lat, lng]).addTo(map).bindPopup(this.space.name).openPopup();
+        }
+      }
+    }
+  }
+
+  isCurrentUserComment(comment: any): boolean {
+    return this.currentUserId !== null && comment.memberId === this.currentUserId;
   }
 
   private isValidImage(url: string): boolean {

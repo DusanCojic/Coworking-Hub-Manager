@@ -16,7 +16,7 @@ export class SpaceService {
     return this.http.get<string[]>(`${this.apiUrl}/cities`);
   }
 
-  searchSpaces(body: { name?: string; cities?: string[] }): Observable<any[]> {
+  searchSpaces(body: { name?: string; cities?: string[]; type?: string; capacity?: number }): Observable<any[]> {
     return this.http.post<any[]>(`${this.apiUrl}/search`, body);
   }
 

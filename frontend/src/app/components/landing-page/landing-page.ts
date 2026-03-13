@@ -18,6 +18,9 @@ export class LandingComponent implements OnInit {
   searchName = '';
   selectedCities: string[] = [];
 
+  selectedType: 'open_space' | 'office' | 'conference_room' | '' = '';
+  capacity: number | null = null;
+
   searchResults: any[] = [];
   sortColumn: 'name' | 'city' | '' = '';
   sortDirection: 'asc' | 'desc' = 'asc';
@@ -55,10 +58,23 @@ export class LandingComponent implements OnInit {
     this.selectedCities = Array.from(select.selectedOptions).map(opt => opt.value);
   }
 
+  onTypeChange(type: 'open_space' | 'office' | 'conference_room'): void {
+    if (this.selectedType === type) {
+      this.selectedType = '';
+    } else {
+      this.selectedType = type;
+    }
+    if (this.selectedType !== 'office') {
+      this.capacity = null;
+    }
+  }
+
   onSearch(): void {
-    const body: { name?: string; cities?: string[] } = {};
+    const body: { name?: string; cities?: string[]; type?: string; capacity?: number } = {};
     if (this.searchName.trim()) body.name = this.searchName.trim();
     if (this.selectedCities.length > 0) body.cities = this.selectedCities;
+    if (this.selectedType) body.type = this.selectedType;
+    if (this.selectedType === 'office' && this.capacity) body.capacity = this.capacity;
 
     this.spaceService.searchSpaces(body).subscribe({
       next: (results) => {
