@@ -1,0 +1,27 @@
+<div>
+  <h1>Statistika</h1>
+
+  @if (errorMessage) {
+    <p>{{ errorMessage }}</p>
+  }
+
+  <h2>Popularnost prostora</h2>
+  <div style="max-width: 700px; height: 300px;">
+    <canvas
+      baseChart
+      [type]="'bar'"
+      [data]="popularityData"
+      [options]="popularityOptions"
+    ></canvas>
+  </div>
+
+  <h2>Prihod po prostoru</h2>
+  <div style="max-width: 700px; height: 300px;">
+    <canvas
+      baseChart
+      [type]="'bar'"
+      [data]="revenueData"
+      [options]="revenueOptions"
+    ></canvas>
+  </div>
+</div>

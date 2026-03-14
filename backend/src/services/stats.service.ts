@@ -4,7 +4,7 @@ import { ReservationModel } from "../schemas/reservation.schema";
 export class StatsService {
 
     async getPopularity() {
-        const spaces = await SpaceModel.find({ status: 'active' }).select('name likes');
+        const spaces = await SpaceModel.find({ status: 'active' }).select('name likes dislikes');
         const results = [] as any[];
 
         for (const s of spaces) {
@@ -13,7 +13,8 @@ export class StatsService {
                 spaceId: s._id,
                 name: (s as any).name,
                 reservations: count,
-                likes: (s as any).likes || 0
+                likes: (s as any).likes || 0,
+                dislikes: (s as any).dislikes || 0
             });
         }
 

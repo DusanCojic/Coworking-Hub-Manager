@@ -16,7 +16,7 @@ test('StatsService - getPopularity', async (t) => {
     await t.test('returns popularity data for each space', async () => {
         (SpaceModel.find as any) = (query: any) => ({
             select: (_: any) => [
-                { _id: 's1', name: 'Space1', likes: 4 },
+                { _id: 's1', name: 'Space1', likes: 4, dislikes: 2 },
                 { _id: 's2', name: 'Space2' }
             ]
         });
@@ -35,13 +35,15 @@ test('StatsService - getPopularity', async (t) => {
             spaceId: 's1',
             name: 'Space1',
             reservations: 3,
-            likes: 4
+            likes: 4,
+            dislikes: 2
         });
         assert.deepStrictEqual(res[1], {
             spaceId: 's2',
             name: 'Space2',
             reservations: 0,
-            likes: 0
+            likes: 0,
+            dislikes: 0
         });
         
         assert.strictEqual(callArgs.length, 2);
