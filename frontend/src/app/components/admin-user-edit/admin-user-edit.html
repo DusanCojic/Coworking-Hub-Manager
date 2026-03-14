@@ -1,0 +1,95 @@
+<div>
+  <h1>Ažuriranje korisnika</h1>
+
+  <div>
+    <button type="button" (click)="backToUsers()">Nazad na korisnike</button>
+  </div>
+
+  @if (message) {
+    <p>{{ message }}</p>
+  }
+
+  @if (errorMessage) {
+    <p>{{ errorMessage }}</p>
+  }
+
+  @if (user) {
+    <form (ngSubmit)="onSubmit()">
+      <div>
+        <label>Trenutna profilna slika</label>
+        @if (user.profilePicture) {
+          <img [src]="'http://localhost:4000' + user.profilePicture" alt="Profilna slika" width="120" />
+        } @else {
+          <p>Nema profilne slike.</p>
+        }
+      </div>
+
+      <div>
+        <label for="username">Korisničko ime</label>
+        <input id="username" type="text" [(ngModel)]="username" name="username" />
+      </div>
+
+      <div>
+        <label for="firstName">Ime</label>
+        <input id="firstName" type="text" [(ngModel)]="firstName" name="firstName" />
+      </div>
+
+      <div>
+        <label for="lastName">Prezime</label>
+        <input id="lastName" type="text" [(ngModel)]="lastName" name="lastName" />
+      </div>
+
+      <div>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" [(ngModel)]="email" name="email" />
+      </div>
+
+      <div>
+        <label for="phone">Telefon</label>
+        <input id="phone" type="text" [(ngModel)]="phone" name="phone" />
+      </div>
+
+      <div>
+        <label for="role">Uloga</label>
+        <select id="role" [(ngModel)]="role" name="role">
+          <option value="member">member</option>
+          <option value="manager">manager</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="status">Status</label>
+        <select id="status" [(ngModel)]="status" name="status">
+          <option value="pending">pending</option>
+          <option value="active">active</option>
+          <option value="rejected">rejected</option>
+        </select>
+      </div>
+
+      @if (role === 'manager') {
+        <div>
+          <label for="companyName">Naziv firme</label>
+          <input id="companyName" type="text" [(ngModel)]="companyName" name="companyName" />
+        </div>
+
+        <div>
+          <label for="companyAddress">Adresa firme</label>
+          <input id="companyAddress" type="text" [(ngModel)]="companyAddress" name="companyAddress" />
+        </div>
+      }
+
+      <div>
+        <label for="profilePicture">Nova profilna slika</label>
+        <input
+          id="profilePicture"
+          type="file"
+          (change)="onProfileFileSelected($event)"
+          accept="image/jpeg,image/png"
+        />
+      </div>
+
+      <button type="submit">Sačuvaj izmene</button>
+    </form>
+  }
+</div>

@@ -9,6 +9,9 @@ import { SpaceDetailComponent } from './components/space-detail/space-detail';
 import { ProfileComponent } from './components/profile/profile';
 import { AddSpaceComponent } from './components/add-space/add-space';
 import { EditSpaceComponent } from './components/edit-space/edit-space';
+import { AdminUserManagementComponent } from './components/admin-user-management/admin-user-management';
+import { AdminUserEditComponent } from './components/admin-user-edit/admin-user-edit';
+import { AdminLandingPageComponent } from './components/admin-landing-page/admin-landing-page';
 
 export const routes: Routes = [
   { path: '', component: LandingComponent },
@@ -19,6 +22,8 @@ export const routes: Routes = [
   { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'space/:id', component: SpaceDetailComponent },
   { path: 'profile', component: ProfileComponent },
+  { path: 'admin', component: AdminLandingPageComponent },
+  { path: 'admin/users/:id/edit', component: AdminUserEditComponent },
   { path: 'manager/add-space', component: AddSpaceComponent },
   { path: 'manager/edit-space/:id', component: EditSpaceComponent }
 ];

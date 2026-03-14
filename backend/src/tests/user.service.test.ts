@@ -77,6 +77,22 @@ test('UserService - Login', async (t) => {
     const plainPassword = 'Password123!';
     const hashedPassword = crypto.createHash('sha256').update(plainPassword).digest('hex');
 
+    await t.test('should block admin on standard login', async () => {
+        (UserModel.findOne as any) = async () => ({
+            username: 'admin_user',
+            role: 'admin',
+            status: 'active',
+            password: hashedPassword
+        });
+
+        await assert.rejects(
+            async () => await service.login('admin_user', plainPassword),
+            { message: "Administrator mora da koristi admin prijavu." }
+        );
+
+        UserModel.findOne = originalFindOne;
+    });
+
     await t.test('should throw error if account is not active', async () => {
         (UserModel.findOne as any) = async () => ({ 
             username: 'john_doe', 

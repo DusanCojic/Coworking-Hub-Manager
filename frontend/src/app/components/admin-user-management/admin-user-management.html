@@ -1,0 +1,64 @@
+<div>
+  <h1>Administracija korisnika</h1>
+
+  @if (message) {
+    <p>{{ message }}</p>
+  }
+
+  @if (errorMessage) {
+    <p>{{ errorMessage }}</p>
+  }
+
+  @if (users.length > 0) {
+    <table>
+      <thead>
+        <tr>
+          <th>Korisničko ime</th>
+          <th>Ime</th>
+          <th>Prezime</th>
+          <th>E-mail</th>
+          <th>Telefon</th>
+          <th>Uloga</th>
+          <th>Status</th>
+          <th>Profilna slika</th>
+          <th>Naziv firme</th>
+          <th>Adresa firme</th>
+          <th>Matični broj</th>
+          <th>PIB</th>
+          <th>Akcije</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users; track user._id) {
+          <tr>
+            <td>{{ user.username }}</td>
+            <td>{{ user.firstName }}</td>
+            <td>{{ user.lastName }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.phone }}</td>
+            <td>{{ user.role }}</td>
+            <td>{{ user.status }}</td>
+            <td>
+              @if (user.profilePicture) {
+                <img [src]="'http://localhost:4000' + user.profilePicture" alt="Profilna slika" width="60" />
+              } @else {
+                <span>-</span>
+              }
+            </td>
+            <td>{{ user.companyName || '-' }}</td>
+            <td>{{ user.companyAddress || '-' }}</td>
+            <td>{{ user.companyId || '-' }}</td>
+            <td>{{ user.pib || '-' }}</td>
+            <td>
+              <button type="button" [routerLink]="['/admin/users', user._id, 'edit']">Ažuriraj</button>
+              <button type="button" (click)="toggleApproval(user)">{{ getApprovalLabel(user) }}</button>
+              <button type="button" (click)="deleteUser(user)">Obriši</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p>Nema korisničkih naloga za prikaz.</p>
+  }
+</div>

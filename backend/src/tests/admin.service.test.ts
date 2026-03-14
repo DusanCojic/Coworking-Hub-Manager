@@ -112,6 +112,22 @@ test('AdminService - updateUser', async (t) => {
         UserModel.findByIdAndUpdate = originalFindByIdAndUpdate;
     });
 
+    await t.test('updates profilePicture when provided by admin', async () => {
+        let captured: any = null;
+        (UserModel.findByIdAndUpdate as any) = (id: any, data: any) => {
+            captured = data.$set;
+            return {
+                select: (_: any) => ({ ...captured, _id: id })
+            };
+        };
+
+        const out = await service.updateUser('u2', { profilePicture: '/uploads/profile_images/new.png' });
+        assert.strictEqual(captured.profilePicture, '/uploads/profile_images/new.png');
+        assert.strictEqual(out._id, 'u2');
+
+        UserModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+    });
+
     await t.test('throws if user not found', async () => {
         (UserModel.findByIdAndUpdate as any) = () => ({ select: () => null });
         await assert.rejects(async () => await service.updateUser('blah', {}), { message: "Korisnik nije pronađen." });

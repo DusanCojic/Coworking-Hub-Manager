@@ -71,6 +71,9 @@ export class UserService {
         if (!user) 
             throw new Error("Korisnik ne postoji.");
 
+        if (user.role === 'admin')
+            throw new Error("Administrator mora da koristi admin prijavu.");
+
         if (user.status !== 'active')
             throw new Error("Nalog još uvek nije odobren od strane administratora.");
 

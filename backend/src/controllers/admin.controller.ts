@@ -50,7 +50,10 @@ export class AdminController {
     async updateUser(req: Request, res: Response) {
         try {
             const id = req.params.id as string;
-            const updateData = req.body;
+            const updateData: any = { ...req.body };
+            if ((req as any).file) {
+                updateData.profilePicture = `/uploads/profile_images/${(req as any).file.filename}`;
+            }
             const updated = await adminService.updateUser(id, updateData);
             res.status(200).json({ message: "Korisnik je ažuriran.", user: updated });
         }
