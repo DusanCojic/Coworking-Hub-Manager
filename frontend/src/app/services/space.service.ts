@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class SpaceService {
   private readonly apiUrl = 'http://localhost:4000/api/spaces';
+  private readonly adminApiUrl = 'http://localhost:4000/api/admin';
 
   constructor(private http: HttpClient) {}
 
@@ -62,5 +63,13 @@ export class SpaceService {
 
   updateSpace(id: string, formData: FormData): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.apiUrl}/update/${id}`, formData);
+  }
+
+  getPendingSpacesForAdmin(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.adminApiUrl}/spaces/pending`);
+  }
+
+  approveSpaceByAdmin(spaceId: string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.adminApiUrl}/spaces/${spaceId}/approve`, {});
   }
 }
