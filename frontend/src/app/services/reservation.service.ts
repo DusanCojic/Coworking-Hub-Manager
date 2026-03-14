@@ -24,6 +24,13 @@ export class ReservationService {
     return this.http.put<{ message: string }>(`${this.apiUrl}/attendance/${id}`, { status });
   }
 
+  moveReservation(
+    id: string,
+    body: { newStartTime: string; newEndTime: string; newElementId?: string }
+  ): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.apiUrl}/move/${id}`, body);
+  }
+
   getCalendarEvents(spaceId: string, elementId: string | null, start: string, end: string, type?: string): Observable<any[]> {
     let url = `${this.apiUrl}/events?spaceId=${spaceId}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
     if (elementId) url += `&elementId=${elementId}`;

@@ -6,11 +6,12 @@ import { AuthService } from '../../services/auth.service';
 import { SpaceService } from '../../services/space.service';
 import { ReservationService } from '../../services/reservation.service';
 import { ReportsService } from '../../services/reports.service';
+import { ManagerCalenderComponent } from '../manager-calender/manager-calender';
 
 @Component({
   selector: 'app-manager-landing-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, FormsModule],
+  imports: [RouterLink, DatePipe, FormsModule, ManagerCalenderComponent],
   templateUrl: './manager-landing-page.html'
 })
 export class ManagerLandingPageComponent implements OnInit {

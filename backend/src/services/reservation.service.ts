@@ -120,7 +120,8 @@ export class ReservationService {;
         const query: any = {
             spaceId,
             status: { $ne: 'canceled' },
-            startTime: { $gte: start, $lte: end }
+            startTime: { $lt: end },
+            endTime: { $gt: start }
         };
 
         if (elementId) {
