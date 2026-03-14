@@ -1,14 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { SpaceService } from '../../services/space.service';
 import { ReservationService } from '../../services/reservation.service';
+import { ReportsService } from '../../services/reports.service';
 
 @Component({
   selector: 'app-manager-landing-page',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FormsModule],
   templateUrl: './manager-landing-page.html'
 })
 export class ManagerLandingPageComponent implements OnInit {
@@ -16,16 +18,94 @@ export class ManagerLandingPageComponent implements OnInit {
   managedReservations: any[] = [];
   reservationMessage = '';
   reservationError = '';
+  reportMonth = '';
+  reportMessage = '';
+  reportError = '';
 
   constructor(
     private authService: AuthService,
     private spaceService: SpaceService,
-    private reservationService: ReservationService
+    private reservationService: ReservationService,
+    private reportsService: ReportsService
   ) {}
 
   ngOnInit(): void {
+    this.reportMonth = this.getCurrentMonthValue();
     this.loadManagedSpaces();
     this.loadManagedReservations();
+  }
+
+  private getCurrentMonthValue(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    return `${now.getFullYear()}-${month}`;
+  }
+
+  private getMonthAndYear(value: string): { month: number; year: number } | null {
+    if (!value) {
+      return null;
+    }
+
+    const [yearStr, monthStr] = value.split('-');
+    const month = Number(monthStr);
+    const year = Number(yearStr);
+
+    if (!month || !year) {
+      return null;
+    }
+
+    return { month, year };
+  }
+
+  private getFilename(contentDisposition: string | null, fallback: string): string {
+    if (!contentDisposition) {
+      return fallback;
+    }
+
+    const match = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+    const rawFilename = match?.[1] || match?.[2];
+    if (!rawFilename) {
+      return fallback;
+    }
+
+    return decodeURIComponent(rawFilename);
+  }
+
+  downloadMonthlyPdfReport(): void {
+    this.reportMessage = '';
+    this.reportError = '';
+
+    const parsed = this.getMonthAndYear(this.reportMonth);
+    if (!parsed) {
+      this.reportError = 'Izaberite mesec i godinu za izveštaj.';
+      return;
+    }
+
+    this.reportsService.downloadMonthlyPdf(parsed.month, parsed.year).subscribe({
+      next: (response) => {
+        if (!response.body) {
+          this.reportError = 'PDF nije dostupan za preuzimanje.';
+          return;
+        }
+
+        const filename = this.getFilename(
+          response.headers.get('content-disposition'),
+          `report_${parsed.month}_${parsed.year}.pdf`
+        );
+
+        const blobUrl = URL.createObjectURL(response.body);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(blobUrl);
+
+        this.reportMessage = 'PDF izveštaj je uspešno preuzet.';
+      },
+      error: (err) => {
+        this.reportError = err.error?.message || 'Greška pri generisanju PDF izveštaja.';
+      }
+    });
   }
 
   loadManagedSpaces(): void {

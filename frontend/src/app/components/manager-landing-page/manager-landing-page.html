@@ -4,6 +4,21 @@
 	<button type="button" (click)="logout()">Odjavi se</button>
 
 	<div>
+		<h2>Mesečni izveštaj (PDF)</h2>
+		<label for="report-month">Mesec i godina:</label>
+		<input id="report-month" type="month" [(ngModel)]="reportMonth" />
+		<button type="button" (click)="downloadMonthlyPdfReport()">Preuzmi PDF</button>
+
+		@if (reportMessage) {
+			<p>{{ reportMessage }}</p>
+		}
+
+		@if (reportError) {
+			<p>{{ reportError }}</p>
+		}
+	</div>
+
+	<div>
 		<h2>Prostori kojima upravljam</h2>
 		<button type="button" routerLink="/manager/add-space">Dodaj prostor</button>
 
