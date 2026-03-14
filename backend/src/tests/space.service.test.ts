@@ -228,6 +228,26 @@ test('SpaceService - createSpace', async (t) => {
         UserModel.findById = originalUserFindById;
     });
 
+    await t.test('fails if office and conference room names are not unique', async () => {
+        const data: any = {
+            elements: [
+                { type: 'open_space', capacity: 5, name: 'Desk zona' },
+                { type: 'office', capacity: 3, name: 'Sala A' },
+                { type: 'conference_room', capacity: 8, name: ' sala a ' }
+            ],
+            mainImage: '/uploads/space_images/placeholder.jpg'
+        };
+
+        (UserModel.findById as any) = async () => ({ companyName: 'Comp' });
+
+        await assert.rejects(
+            async () => await service.createSpace('m1', data),
+            { message: "Sve kancelarije i konferencijske sale moraju imati jedinstvena imena." }
+        );
+
+        UserModel.findById = originalUserFindById;
+    });
+
     await t.test('successfully saves space and elements (and keeps image paths)', async () => {
         const data: any = { 
             elements: [{ type: 'open_space', capacity: 5 }],

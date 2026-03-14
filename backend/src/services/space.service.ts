@@ -114,11 +114,23 @@ export class SpaceService {
         if (!spaceData.mainImage) throw new Error("Glavna slika prostora je obavezna.");
 
         const elementsArray = Array.isArray(spaceData.elements) ? spaceData.elements : [];
+
+        const namedPrivateElements = elementsArray.filter(
+            (e: any) => e.type === 'office' || e.type === 'conference_room'
+        );
+        const normalizedNames = namedPrivateElements.map((e: any) =>
+            String(e.name || '').trim().toLowerCase()
+        );
+        const uniqueNames = new Set(normalizedNames);
+
+        if (uniqueNames.size !== normalizedNames.length)
+            throw new Error("Sve kancelarije i konferencijske sale moraju imati jedinstvena imena.");
+
         const hasOpenSpace = elementsArray.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
         
-        if (!hasOpenSpace) {
+        if (!hasOpenSpace)
             throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
-        }
+    
 
         const newSpace = new SpaceModel({
             ...spaceData,
