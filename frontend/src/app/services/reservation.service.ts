@@ -12,8 +12,16 @@ export class ReservationService {
     return this.http.get<any[]>(`${this.apiUrl}/member`);
   }
 
+  getManagedReservations(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/managed`);
+  }
+
   cancelReservation(id: string): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.apiUrl}/cancel/${id}`, {});
+  }
+
+  updateAttendance(id: string, status: 'confirmed' | 'no_show'): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.apiUrl}/attendance/${id}`, { status });
   }
 
   getCalendarEvents(spaceId: string, elementId: string | null, start: string, end: string, type?: string): Observable<any[]> {

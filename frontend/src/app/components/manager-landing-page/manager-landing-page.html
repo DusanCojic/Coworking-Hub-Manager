@@ -65,4 +65,55 @@
 			<p>Nemate kreiranih prostora.</p>
 		}
 	</div>
+
+	<div>
+		<h2>Rezervacije mojih prostora</h2>
+
+		@if (reservationMessage) {
+			<div>
+				<p>{{ reservationMessage }}</p>
+			</div>
+		}
+
+		@if (reservationError) {
+			<div>
+				<p>{{ reservationError }}</p>
+			</div>
+		}
+
+		@if (managedReservations.length > 0) {
+			<table>
+				<thead>
+					<tr>
+						<th>Prostor</th>
+						<th>Član</th>
+						<th>Termin OD</th>
+						<th>Termin DO</th>
+						<th>Status</th>
+						<th>Akcije</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (reservation of managedReservations; track reservation._id) {
+						<tr>
+							<td>{{ getSpaceById(reservation.spaceId)?.name || 'Nepoznat prostor' }}</td>
+							<td>{{ getMemberDisplay(reservation.memberId) }}</td>
+							<td>{{ reservation.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
+							<td>{{ reservation.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
+							<td>{{ reservation.status }}</td>
+							<td>
+								@if (canUpdateAttendance(reservation)) {
+									<button type="button" (click)="updateAttendance(reservation._id, 'confirmed')">Potvrdi</button>
+									<button type="button" (click)="updateAttendance(reservation._id, 'no_show')">Odjavi</button>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+			<p>Evidencija prisustva je dostupna od početka termina do 10 minuta nakon početka.</p>
+		} @else {
+			<p>Nema rezervacija za prostore kojima upravljate.</p>
+		}
+	</div>
 </div>

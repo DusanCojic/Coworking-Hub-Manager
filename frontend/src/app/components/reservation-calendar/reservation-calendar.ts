@@ -13,6 +13,8 @@ import { SpaceService } from '../../services/space.service';
   templateUrl: './reservation-calendar.html'
 })
 export class ManagerCalendarComponent implements OnInit, OnChanges {
+  private static readonly SLOT_MINUTES = 15;
+
   @Input({ required: true }) spaceId = '';
   @Input({ required: true }) searchType = '';
   @Input({ required: true }) isLoggedIn = false;
@@ -44,6 +46,8 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
     },
     slotMinTime: '08:00:00',
     slotMaxTime: '20:00:00',
+    slotDuration: '00:15:00',
+    snapDuration: '00:15:00',
     allDaySlot: false,
     selectable: false,
     selectMirror: true,
@@ -188,26 +192,34 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
         return;
       }
 
-      const hourlyOccupancy = this.getOpenSpaceHourlyOccupancy();
-      const occupiedSlots = Array.from(hourlyOccupancy.entries())
-        .filter(([, count]) => count > 0)
-        .map(([key, count]) => ({ start: this.slotKeyToDate(key), count }))
-        .sort((a, b) => a.start.getTime() - b.start.getTime());
+      const boundaries = new Set<number>();
+      for (const event of this.rawEvents) {
+        boundaries.add(new Date(event.startTime).getTime());
+        boundaries.add(new Date(event.endTime).getTime());
+      }
 
-      const mergedBlocks: Array<{ start: Date; end: Date; count: number }> = [];
-      for (const slot of occupiedSlots) {
-        const slotEnd = new Date(slot.start);
-        slotEnd.setHours(slotEnd.getHours() + 1);
+      const sortedBoundaries = Array.from(boundaries.values()).sort((a, b) => a - b);
+      const segments: Array<{ start: Date; end: Date; count: number }> = [];
 
-        const lastBlock = mergedBlocks[mergedBlocks.length - 1];
-        if (lastBlock && lastBlock.end.getTime() === slot.start.getTime() && lastBlock.count === slot.count) {
-          lastBlock.end = slotEnd;
-        } else {
-          mergedBlocks.push({ start: slot.start, end: slotEnd, count: slot.count });
+      for (let i = 0; i < sortedBoundaries.length - 1; i++) {
+        const start = new Date(sortedBoundaries[i]);
+        const end = new Date(sortedBoundaries[i + 1]);
+        if (start >= end) {
+          continue;
+        }
+
+        const count = this.rawEvents.filter((event: any) => {
+          const eventStart = new Date(event.startTime);
+          const eventEnd = new Date(event.endTime);
+          return eventStart < end && eventEnd > start;
+        }).length;
+
+        if (count > 0) {
+          segments.push({ start, end, count });
         }
       }
 
-      this.calendarEvents = mergedBlocks.map((block) => ({
+      this.calendarEvents = segments.map((block) => ({
         title: `${block.count}/${totalCapacity}`,
         start: block.start.toISOString(),
         end: block.end.toISOString(),
@@ -253,10 +265,11 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
 
   formatSelection(): string {
     if (!this.selectedStart || !this.selectedEnd) return '';
-    const d = this.selectedStart;
-    const dayStr = `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+    const start = this.selectedStart;
+    const end = this.selectedEnd;
+    const dayStr = `${start.getDate()}.${start.getMonth() + 1}.${start.getFullYear()}`;
     const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${dayStr}, ${pad(this.selectedStart.getHours())}:00 - ${pad(this.selectedEnd.getHours())}:00`;
+    return `${dayStr}, ${pad(start.getHours())}:${pad(start.getMinutes())} - ${pad(end.getHours())}:${pad(end.getMinutes())}`;
   }
 
   onReserve(): void {
@@ -300,14 +313,23 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
       const capacity = Number(el.capacity) || 0;
       if (capacity <= 0) return false;
 
-      const occupiedSeats = this.rawEvents.filter((e: any) => {
-        if (String(e.elementId) !== String(el._id)) return false;
-        const eStart = new Date(e.startTime);
-        const eEnd = new Date(e.endTime);
-        return eStart < end && eEnd > start;
-      }).length;
+      const elementEvents = this.rawEvents.filter((e: any) => String(e.elementId) === String(el._id));
 
-      return occupiedSeats < capacity;
+      for (const slotStart of this.iterateSlots(start, end)) {
+        const slotEnd = new Date(slotStart.getTime() + ManagerCalendarComponent.SLOT_MINUTES * 60 * 1000);
+
+        const occupiedSeats = elementEvents.filter((e: any) => {
+          const eStart = new Date(e.startTime);
+          const eEnd = new Date(e.endTime);
+          return eStart < slotEnd && eEnd > slotStart;
+        }).length;
+
+        if (occupiedSeats >= capacity) {
+          return false;
+        }
+      }
+
+      return true;
     }) || null;
   }
 
@@ -325,8 +347,8 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
     for (const event of this.rawEvents) {
       const start = new Date(event.startTime);
       const end = new Date(event.endTime);
-      for (let hour = start.getHours(); hour < end.getHours(); hour++) {
-        const key = this.buildSlotKey(start, hour);
+      for (const slotStart of this.iterateSlots(start, end)) {
+        const key = this.buildSlotKey(slotStart);
         occupancy.set(key, (occupancy.get(key) || 0) + 1);
       }
     }
@@ -339,8 +361,8 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
     if (totalCapacity <= 0) return false;
 
     const occupancy = this.getOpenSpaceHourlyOccupancy();
-    for (let hour = start.getHours(); hour < end.getHours(); hour++) {
-      const key = this.buildSlotKey(start, hour);
+    for (const slotStart of this.iterateSlots(start, end)) {
+      const key = this.buildSlotKey(slotStart);
       const occupied = occupancy.get(key) || 0;
       if (occupied >= totalCapacity) return false;
     }
@@ -348,13 +370,33 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
     return true;
   }
 
-  private buildSlotKey(date: Date, hour: number): string {
-    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${hour}`;
+  private buildSlotKey(date: Date): string {
+    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${date.getHours()}-${date.getMinutes()}`;
   }
 
   private slotKeyToDate(key: string): Date {
-    const [year, month, day, hour] = key.split('-').map(Number);
-    return new Date(year, month, day, hour, 0, 0, 0);
+    const [year, month, day, hour, minute] = key.split('-').map(Number);
+    return new Date(year, month, day, hour, minute, 0, 0);
+  }
+
+  private iterateSlots(start: Date, end: Date): Date[] {
+    const slots: Date[] = [];
+    const current = this.floorToSlot(start);
+
+    while (current < end) {
+      slots.push(new Date(current));
+      current.setMinutes(current.getMinutes() + ManagerCalendarComponent.SLOT_MINUTES, 0, 0);
+    }
+
+    return slots;
+  }
+
+  private floorToSlot(date: Date): Date {
+    const result = new Date(date);
+    const minutes = result.getMinutes();
+    const flooredMinutes = Math.floor(minutes / ManagerCalendarComponent.SLOT_MINUTES) * ManagerCalendarComponent.SLOT_MINUTES;
+    result.setMinutes(flooredMinutes, 0, 0);
+    return result;
   }
 
   clearSelection(): void {
