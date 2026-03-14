@@ -10,7 +10,7 @@ import { SpaceService } from '../../services/space.service';
   selector: 'app-manager-calendar',
   standalone: true,
   imports: [FullCalendarModule],
-  templateUrl: './manager-calendar.html'
+  templateUrl: './reservation-calendar.html'
 })
 export class ManagerCalendarComponent implements OnInit, OnChanges {
   @Input({ required: true }) spaceId = '';

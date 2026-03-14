@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SpaceService } from '../../services/space.service';
 import { AuthService } from '../../services/auth.service';
-import { ManagerCalendarComponent } from '../manager-calendar/manager-calendar';
+import { ManagerCalendarComponent } from '../reservation-calendar/reservation-calendar';
 
 declare var L: any;
 
