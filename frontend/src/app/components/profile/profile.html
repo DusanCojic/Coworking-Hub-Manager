@@ -42,6 +42,28 @@
         <input id="editPhone" type="text" [(ngModel)]="editPhone" name="editPhone" />
       </div>
 
+      @if (isManager) {
+        <div>
+          <label for="editCompanyName">Naziv firme</label>
+          <input id="editCompanyName" type="text" [(ngModel)]="editCompanyName" name="editCompanyName" />
+        </div>
+
+        <div>
+          <label for="editCompanyAddress">Adresa sedišta</label>
+          <input id="editCompanyAddress" type="text" [(ngModel)]="editCompanyAddress" name="editCompanyAddress" />
+        </div>
+
+        <div>
+          <label for="editCompanyId">Matični broj</label>
+          <input id="editCompanyId" type="text" [(ngModel)]="editCompanyId" name="editCompanyId" readonly />
+        </div>
+
+        <div>
+          <label for="editPib">PIB</label>
+          <input id="editPib" type="text" [(ngModel)]="editPib" name="editPib" readonly />
+        </div>
+      }
+
       <div>
         <label for="editProfilePicture">Profilna slika</label>
         <input id="editProfilePicture" type="file" (change)="onProfileFileSelected($event)" accept="image/jpeg,image/png" />
@@ -50,67 +72,127 @@
       <button type="submit">Ažuriraj profil</button>
     </form>
 
-    <div>
-      <h2>Moje rezervacije</h2>
+    @if (isManager) {
+      <div>
+        <h2>Prostori kojima upravljam</h2>
 
-      @if (reservations.length > 0) {
-        <table>
-          <thead>
-            <tr>
-              <th (click)="sortResBy('spaceName')">
-                Naziv prostora
-                @if (resSortColumn === 'spaceName') {
-                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                }
-              </th>
-              <th (click)="sortResBy('city')">
-                Grad
-                @if (resSortColumn === 'city') {
-                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                }
-              </th>
-              <th (click)="sortResBy('startTime')">
-                Termin OD
-                @if (resSortColumn === 'startTime') {
-                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                }
-              </th>
-              <th (click)="sortResBy('endTime')">
-                Termin DO
-                @if (resSortColumn === 'endTime') {
-                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                }
-              </th>
-              <th (click)="sortResBy('status')">
-                Status
-                @if (resSortColumn === 'status') {
-                  {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                }
-              </th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (res of reservations; track res._id) {
+        @if (managedSpaces.length > 0) {
+          <table>
+            <thead>
               <tr>
-                <td>{{ res.spaceId?.name }}</td>
-                <td>{{ res.spaceId?.city }}</td>
-                <td>{{ res.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
-                <td>{{ res.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
-                <td>{{ res.status }}</td>
-                <td>
-                  @if (canCancel(res)) {
-                    <button (click)="onCancel(res._id)">Otkaži</button>
-                  }
-                </td>
+                <th>Naziv prostora</th>
+                <th>Grad</th>
+                <th>Elementi prostora</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p>Nemate rezervacija.</p>
-      }
-    </div>
+            </thead>
+            <tbody>
+              @for (space of managedSpaces; track space._id) {
+                <tr>
+                  <td>{{ space.name }}</td>
+                  <td>{{ space.city }}</td>
+                  <td>
+                    @if (getOpenSpaceRows(space.elements).length > 0) {
+                      <p><strong>Otvoreni prostor:</strong></p>
+                      <ul>
+                        @for (row of getOpenSpaceRows(space.elements); track row) {
+                          <li>{{ row }}</li>
+                        }
+                      </ul>
+                    }
+
+                    @if (getOfficeRows(space.elements).length > 0) {
+                      <p><strong>Kancelarije:</strong></p>
+                      <ul>
+                        @for (row of getOfficeRows(space.elements); track row) {
+                          <li>{{ row }}</li>
+                        }
+                      </ul>
+                    }
+
+                    @if (getConferenceRoomRows(space.elements).length > 0) {
+                      <p><strong>Konferencijske sale:</strong></p>
+                      <p>{{ getConferenceRoomRows(space.elements).join(', ') }}</p>
+                    }
+
+                    @if (
+                      getOpenSpaceRows(space.elements).length === 0 &&
+                      getOfficeRows(space.elements).length === 0 &&
+                      getConferenceRoomRows(space.elements).length === 0
+                    ) {
+                      <p>Nema elemenata za prikaz.</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>Nemate kreiranih prostora.</p>
+        }
+      </div>
+    } @else {
+      <div>
+        <h2>Moje rezervacije</h2>
+
+        @if (reservations.length > 0) {
+          <table>
+            <thead>
+              <tr>
+                <th (click)="sortResBy('spaceName')">
+                  Naziv prostora
+                  @if (resSortColumn === 'spaceName') {
+                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                  }
+                </th>
+                <th (click)="sortResBy('city')">
+                  Grad
+                  @if (resSortColumn === 'city') {
+                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                  }
+                </th>
+                <th (click)="sortResBy('startTime')">
+                  Termin OD
+                  @if (resSortColumn === 'startTime') {
+                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                  }
+                </th>
+                <th (click)="sortResBy('endTime')">
+                  Termin DO
+                  @if (resSortColumn === 'endTime') {
+                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                  }
+                </th>
+                <th (click)="sortResBy('status')">
+                  Status
+                  @if (resSortColumn === 'status') {
+                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                  }
+                </th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (res of reservations; track res._id) {
+                <tr>
+                  <td>{{ res.spaceId?.name }}</td>
+                  <td>{{ res.spaceId?.city }}</td>
+                  <td>{{ res.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                  <td>{{ res.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                  <td>{{ res.status }}</td>
+                  <td>
+                    @if (canCancel(res)) {
+                      <button (click)="onCancel(res._id)">Otkaži</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>Nemate rezervacija.</p>
+        }
+      </div>
+    }
   }
 
   <div>

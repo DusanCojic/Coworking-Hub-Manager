@@ -5,6 +5,7 @@ import { DatePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { ReservationService } from '../../services/reservation.service';
+import { SpaceService } from '../../services/space.service';
 
 @Component({
   selector: 'app-profile',
@@ -18,23 +19,32 @@ export class ProfileComponent implements OnInit {
   editLastName = '';
   editEmail = '';
   editPhone = '';
+  editCompanyName = '';
+  editCompanyAddress = '';
+  editCompanyId = '';
+  editPib = '';
   profilePicture: File | null = null;
   profileMessage = '';
   profileError = '';
 
   reservations: any[] = [];
+  managedSpaces: any[] = [];
   resSortColumn: 'spaceName' | 'city' | 'startTime' | 'endTime' | 'status' | '' = '';
   resSortDirection: 'asc' | 'desc' = 'asc';
 
   constructor(
     private authService: AuthService,
     private userService: UserService,
-    private reservationService: ReservationService
+    private reservationService: ReservationService,
+    private spaceService: SpaceService
   ) {}
 
   ngOnInit(): void {
     this.loadProfile();
-    this.loadReservations();
+  }
+
+  get isManager(): boolean {
+    return this.profile?.role === 'manager';
   }
 
   loadProfile(): void {
@@ -45,6 +55,16 @@ export class ProfileComponent implements OnInit {
         this.editLastName = profile.lastName;
         this.editEmail = profile.email;
         this.editPhone = profile.phone;
+        this.editCompanyName = profile.companyName || '';
+        this.editCompanyAddress = profile.companyAddress || '';
+        this.editCompanyId = profile.companyId || '';
+        this.editPib = profile.pib || '';
+
+        if (this.isManager) {
+          this.loadManagedSpaces();
+        } else {
+          this.loadReservations();
+        }
       },
       error: (err) => console.error('Greška pri učitavanju profila:', err)
     });
@@ -67,6 +87,11 @@ export class ProfileComponent implements OnInit {
     formData.append('email', this.editEmail);
     formData.append('phone', this.editPhone);
 
+    if (this.isManager) {
+      formData.append('companyName', this.editCompanyName);
+      formData.append('companyAddress', this.editCompanyAddress);
+    }
+
     if (this.profilePicture) {
       formData.append('profilePicture', this.profilePicture);
     }
@@ -75,6 +100,10 @@ export class ProfileComponent implements OnInit {
       next: (response) => {
         this.profileMessage = response.message;
         this.profile = response.user;
+        this.editCompanyName = response.user.companyName || '';
+        this.editCompanyAddress = response.user.companyAddress || '';
+        this.editCompanyId = response.user.companyId || '';
+        this.editPib = response.user.pib || '';
         this.profilePicture = null;
       },
       error: (err) => {
@@ -90,6 +119,60 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => console.error('Greška pri učitavanju rezervacija:', err)
     });
+  }
+
+  loadManagedSpaces(): void {
+    this.spaceService.getManagedSpaces().subscribe({
+      next: (spaces) => {
+        this.managedSpaces = spaces;
+      },
+      error: (err) => console.error('Greška pri učitavanju prostora menadžera:', err)
+    });
+  }
+
+  getOpenSpaceRows(elements: any[] | undefined): string[] {
+    if (!elements || !Array.isArray(elements)) {
+      return [];
+    }
+
+    return elements
+      .filter((element) => element?.type === 'open_space' && Number(element?.capacity) >= 5)
+      .map((element) => `Otvoreni prostor (${Number(element.capacity)} stolova)`);
+  }
+
+  getOfficeRows(elements: any[] | undefined): string[] {
+    if (!elements || !Array.isArray(elements)) {
+      return [];
+    }
+
+    const offices = new Map<string, number>();
+
+    elements
+      .filter((element) => element?.type === 'office' && element?.name)
+      .forEach((element) => {
+        const key = String(element.name).trim();
+        if (!offices.has(key)) {
+          offices.set(key, Number(element.capacity) || 0);
+        }
+      });
+
+    return Array.from(offices.entries()).map(([name, capacity]) => `${name} - ${capacity} stola`);
+  }
+
+  getConferenceRoomRows(elements: any[] | undefined): string[] {
+    if (!elements || !Array.isArray(elements)) {
+      return [];
+    }
+
+    const roomNames = new Set<string>();
+
+    elements
+      .filter((element) => element?.type === 'conference_room' && element?.name)
+      .forEach((element) => {
+        roomNames.add(String(element.name).trim());
+      });
+
+    return Array.from(roomNames.values());
   }
 
   canCancel(reservation: any): boolean {

@@ -51,4 +51,8 @@ export class SpaceService {
   getSpaceElements(spaceId: string): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/${spaceId}/elements`);
   }
+
+  getManagedSpaces(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/manager`);
+  }
 }
