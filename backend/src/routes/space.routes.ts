@@ -17,9 +17,19 @@ router.post(
     managerOnly,
     spaceUpload.fields([
         { name: 'mainImage', maxCount: 1 },
-        { name: 'gallery', maxCount: 10 }
+        { name: 'gallery', maxCount: 5 }
     ]),
     (req, res) => spaceController.createSpace(req, res)
+);
+router.put(
+    '/update/:id',
+    authMiddleware,
+    managerOnly,
+    spaceUpload.fields([
+        { name: 'mainImage', maxCount: 1 },
+        { name: 'gallery', maxCount: 5 }
+    ]),
+    (req, res) => spaceController.updateSpace(req, res)
 );
 router.get('/manager', authMiddleware, managerOnly, (req, res) => spaceController.getSpacesByManager(req, res));
 

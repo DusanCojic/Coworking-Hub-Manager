@@ -76,6 +76,34 @@ export class SpaceController {
         }
     }
 
+    async updateSpace(req: any, res: Response) {
+        try {
+            const managerId = req.user.userId as string;
+            const spaceId = req.params.id as string;
+            const spaceData: any = { ...req.body };
+
+            if (spaceData.elements && typeof spaceData.elements === 'string') {
+                try { spaceData.elements = JSON.parse(spaceData.elements); } catch {}
+            }
+
+            if (req.files) {
+                const files: any = req.files;
+                if (files.mainImage && files.mainImage[0]) {
+                    spaceData.mainImage = `/uploads/space_images/${files.mainImage[0].filename}`;
+                }
+                if (files.gallery) {
+                    spaceData.gallery = files.gallery.map((f: any) => `/uploads/space_images/${f.filename}`);
+                }
+            }
+
+            const result = await spaceService.updateSpace(managerId, spaceId, spaceData);
+            res.status(200).json(result);
+        }
+        catch (error: any) {
+            res.status(400).json({ message: error.message });
+        }
+    }
+
     async approveSpace(req: Request, res: Response) {
         try {
             const spaceId = req.params.id as string;

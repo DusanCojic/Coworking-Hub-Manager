@@ -1,1 +1,68 @@
-Hello from manager
+<div>
+	<h1>Coworking Hub Manager</h1>
+	<button type="button" routerLink="/profile">Pregled profila</button>
+	<button type="button" (click)="logout()">Odjavi se</button>
+
+	<div>
+		<h2>Prostori kojima upravljam</h2>
+		<button type="button" routerLink="/manager/add-space">Dodaj prostor</button>
+
+		@if (managedSpaces.length > 0) {
+			<table>
+				<thead>
+					<tr>
+						<th>Naziv prostora</th>
+						<th>Grad</th>
+						<th>Elementi prostora</th>
+						<th>Akcije</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (space of managedSpaces; track space._id) {
+						<tr>
+							<td [style.color]="space.status !== 'active' ? '#c0392b' : ''">{{ space.name }}</td>
+							<td>{{ space.city }}</td>
+							<td>
+								@if (getOpenSpaceRows(space.elements).length > 0) {
+									<p><strong>Otvoreni prostor:</strong></p>
+									<ul>
+										@for (row of getOpenSpaceRows(space.elements); track row) {
+											<li>{{ row }}</li>
+										}
+									</ul>
+								}
+
+								@if (getOfficeRows(space.elements).length > 0) {
+									<p><strong>Kancelarije:</strong></p>
+									<ul>
+										@for (row of getOfficeRows(space.elements); track row) {
+											<li>{{ row }}</li>
+										}
+									</ul>
+								}
+
+								@if (getConferenceRoomRows(space.elements).length > 0) {
+									<p><strong>Konferencijske sale:</strong></p>
+									<p>{{ getConferenceRoomRows(space.elements).join(', ') }}</p>
+								}
+
+								@if (
+									getOpenSpaceRows(space.elements).length === 0 &&
+									getOfficeRows(space.elements).length === 0 &&
+									getConferenceRoomRows(space.elements).length === 0
+								) {
+									<p>Nema elemenata za prikaz.</p>
+								}
+							</td>
+							<td>
+								<button type="button" [routerLink]="['/manager/edit-space', space._id]">Izmeni</button>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		} @else {
+			<p>Nemate kreiranih prostora.</p>
+		}
+	</div>
+</div>

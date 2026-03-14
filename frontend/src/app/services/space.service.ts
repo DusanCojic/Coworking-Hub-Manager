@@ -55,4 +55,12 @@ export class SpaceService {
   getManagedSpaces(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/manager`);
   }
+
+  createSpace(formData: FormData): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/create`, formData);
+  }
+
+  updateSpace(id: string, formData: FormData): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.apiUrl}/update/${id}`, formData);
+  }
 }

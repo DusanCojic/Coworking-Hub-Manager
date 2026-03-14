@@ -14,8 +14,10 @@ const originalCountDocuments = SpaceModel.countDocuments;
 const originalFind = SpaceModel.find;
 const originalDistinct = SpaceModel.distinct;
 const originalFindById = SpaceModel.findById;
+const originalFindOne = SpaceModel.findOne;
 const originalFindByIdAndUpdate = SpaceModel.findByIdAndUpdate;
 const originalInsertMany = SpaceElementModel.insertMany;
+const originalDeleteMany = SpaceElementModel.deleteMany;
 const originalSpaceElementFind = SpaceElementModel.find;
 const originalReviewFind = ReviewModel.find;
 const originalReviewCount: any = ReviewModel.countDocuments;
@@ -272,6 +274,131 @@ test('SpaceService - createSpace', async (t) => {
         SpaceElementModel.insertMany = originalInsertMany;
         SpaceModel.prototype.save = Object.getPrototypeOf(new SpaceModel()).save;
         UserModel.findById = originalUserFindById;
+    });
+});
+
+
+test('SpaceService - updateSpace', async (t) => {
+    const service = new SpaceService();
+
+    await t.test('fails when manager does not own the space', async () => {
+        (SpaceModel.findOne as any) = async () => null;
+
+        await assert.rejects(
+            async () => await service.updateSpace('m1', 's1', {}),
+            { message: "Prostor nije pronađen ili nemate dozvolu za izmenu." }
+        );
+
+        SpaceModel.findOne = originalFindOne;
+    });
+
+    await t.test('fails when elements JSON string is invalid', async () => {
+        (SpaceModel.findOne as any) = async () => ({ _id: 's1', managerId: 'm1' });
+
+        await assert.rejects(
+            async () => await service.updateSpace('m1', 's1', { elements: '{bad-json' }),
+            { message: "Nevalidan format elemenata." }
+        );
+
+        SpaceModel.findOne = originalFindOne;
+    });
+
+    await t.test('fails when gallery has more than 5 images', async () => {
+        (SpaceModel.findOne as any) = async () => ({ _id: 's1', managerId: 'm1' });
+
+        await assert.rejects(
+            async () => await service.updateSpace('m1', 's1', {
+                elements: [{ type: 'open_space', capacity: 6, name: 'Open' }],
+                gallery: ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg', '6.jpg']
+            }),
+            { message: "Galerija može imati najviše 5 slika." }
+        );
+
+        SpaceModel.findOne = originalFindOne;
+    });
+
+    await t.test('fails when office and conference room names are duplicated', async () => {
+        (SpaceModel.findOne as any) = async () => ({ _id: 's1', managerId: 'm1' });
+
+        await assert.rejects(
+            async () => await service.updateSpace('m1', 's1', {
+                elements: [
+                    { type: 'open_space', capacity: 6, name: 'Open' },
+                    { type: 'office', capacity: 2, name: 'Sala A' },
+                    { type: 'conference_room', capacity: 10, name: ' sala a ' }
+                ]
+            }),
+            { message: "Sve kancelarije i konferencijske sale moraju imati jedinstvena imena." }
+        );
+
+        SpaceModel.findOne = originalFindOne;
+    });
+
+    await t.test('fails when open_space with minimum capacity is missing', async () => {
+        (SpaceModel.findOne as any) = async () => ({ _id: 's1', managerId: 'm1' });
+
+        await assert.rejects(
+            async () => await service.updateSpace('m1', 's1', {
+                elements: [{ type: 'office', capacity: 2, name: 'Office 1' }]
+            }),
+            { message: "Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova." }
+        );
+
+        SpaceModel.findOne = originalFindOne;
+    });
+
+    await t.test('successfully updates basic data and replaces elements', async () => {
+        (SpaceModel.findOne as any) = async () => ({ _id: 's1', managerId: 'm1' });
+
+        let updatedPayload: any = null;
+        (SpaceModel.findByIdAndUpdate as any) = async (_id: string, payload: any) => {
+            updatedPayload = payload;
+            return { _id };
+        };
+
+        let deletedFilter: any = null;
+        (SpaceElementModel.deleteMany as any) = async (filter: any) => {
+            deletedFilter = filter;
+            return { acknowledged: true };
+        };
+
+        let insertedElements: any[] = [];
+        (SpaceElementModel.insertMany as any) = async (elements: any[]) => {
+            insertedElements = elements;
+            return elements;
+        };
+
+        const response = await service.updateSpace('m1', 's1', {
+            name: 'Novo Ime',
+            city: 'Novi Sad',
+            address: 'Nova 1',
+            pricePerHour: 1200,
+            mainImage: '/uploads/space_images/main-new.jpg',
+            gallery: ['/uploads/space_images/g1.jpg', '/uploads/space_images/g2.jpg'],
+            elements: JSON.stringify([
+                { type: 'open_space', capacity: 8, name: 'Otvoreni prostor' },
+                { type: 'office', capacity: 3, name: 'Office 1' },
+                { type: 'conference_room', capacity: 10, name: 'Sala 1', equipment: 'TV' }
+            ])
+        });
+
+        assert.strictEqual(response.message, 'Prostor je uspešno izmenjen.');
+        assert.deepStrictEqual(updatedPayload, {
+            name: 'Novo Ime',
+            city: 'Novi Sad',
+            address: 'Nova 1',
+            pricePerHour: 1200,
+            mainImage: '/uploads/space_images/main-new.jpg',
+            gallery: ['/uploads/space_images/g1.jpg', '/uploads/space_images/g2.jpg']
+        });
+        assert.deepStrictEqual(deletedFilter, { spaceId: 's1' });
+        assert.strictEqual(insertedElements.length, 3);
+        assert.strictEqual(insertedElements[0].spaceId, 's1');
+
+        SpaceModel.findOne = originalFindOne;
+        SpaceModel.findByIdAndUpdate = originalFindByIdAndUpdate;
+        SpaceElementModel.deleteMany = originalDeleteMany;
+        SpaceElementModel.insertMany = originalInsertMany;
     });
 });
 

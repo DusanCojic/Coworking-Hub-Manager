@@ -26,6 +26,23 @@ export class SpaceService {
         };
     }
 
+    private validateElements(elementsArray: any[]) {
+        const namedPrivateElements = elementsArray.filter(
+            (e: any) => e.type === 'office' || e.type === 'conference_room'
+        );
+        const normalizedNames = namedPrivateElements.map((e: any) =>
+            String(e.name || '').trim().toLowerCase()
+        );
+        const uniqueNames = new Set(normalizedNames);
+
+        if (uniqueNames.size !== normalizedNames.length)
+            throw new Error("Sve kancelarije i konferencijske sale moraju imati jedinstvena imena.");
+
+        const hasOpenSpace = elementsArray.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
+        if (!hasOpenSpace)
+            throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
+    }
+
     async getCountAndTop5() {
         try {
             const totalSpaces = await SpaceModel.countDocuments({ status: 'active' });
@@ -113,23 +130,12 @@ export class SpaceService {
 
         if (!spaceData.mainImage) throw new Error("Glavna slika prostora je obavezna.");
 
+        if (Array.isArray(spaceData.gallery) && spaceData.gallery.length > 5)
+            throw new Error("Galerija može imati najviše 5 slika.");
+
         const elementsArray = Array.isArray(spaceData.elements) ? spaceData.elements : [];
 
-        const namedPrivateElements = elementsArray.filter(
-            (e: any) => e.type === 'office' || e.type === 'conference_room'
-        );
-        const normalizedNames = namedPrivateElements.map((e: any) =>
-            String(e.name || '').trim().toLowerCase()
-        );
-        const uniqueNames = new Set(normalizedNames);
-
-        if (uniqueNames.size !== normalizedNames.length)
-            throw new Error("Sve kancelarije i konferencijske sale moraju imati jedinstvena imena.");
-
-        const hasOpenSpace = elementsArray.some((e: any) => e.type === 'open_space' && e.capacity >= 5);
-        
-        if (!hasOpenSpace)
-            throw new Error("Prostor mora imati bar jedan otvoreni prostor sa najmanje 5 stolova.");
+        this.validateElements(elementsArray);
     
 
         const newSpace = new SpaceModel({
@@ -156,6 +162,74 @@ export class SpaceService {
         }
 
         return { message: "Prostor je kreiran i poslat na odobrenje." };
+    }
+
+    async updateSpace(managerId: string, spaceId: string, spaceData: any) {
+        const existingSpace = await SpaceModel.findOne({ _id: spaceId, managerId });
+        if (!existingSpace) throw new Error("Prostor nije pronađen ili nemate dozvolu za izmenu.");
+
+        if (spaceData.elements && typeof spaceData.elements === 'string') {
+            try {
+                spaceData.elements = JSON.parse(spaceData.elements);
+            } catch {
+                throw new Error("Nevalidan format elemenata.");
+            }
+        }
+
+        if (spaceData.gallery && !Array.isArray(spaceData.gallery)) {
+            spaceData.gallery = [spaceData.gallery];
+        }
+
+        if (Array.isArray(spaceData.gallery) && spaceData.gallery.length > 5)
+            throw new Error("Galerija može imati najviše 5 slika.");
+
+        const elementsArray = Array.isArray(spaceData.elements) ? spaceData.elements : [];
+        this.validateElements(elementsArray);
+
+        const updatedData: any = {
+            name: spaceData.name,
+            city: spaceData.city,
+            address: spaceData.address,
+            pricePerHour: Number(spaceData.pricePerHour)
+        };
+
+        if (spaceData.description !== undefined) {
+            updatedData.description = spaceData.description;
+        }
+
+        if (spaceData.maxViolations !== undefined) {
+            updatedData.maxViolations = Number(spaceData.maxViolations);
+        }
+
+        const hasLat = spaceData['location.lat'] !== undefined || (spaceData.location && spaceData.location.lat !== undefined);
+        const hasLng = spaceData['location.lng'] !== undefined || (spaceData.location && spaceData.location.lng !== undefined);
+        if (hasLat && hasLng) {
+            updatedData.location = {
+                lat: Number(spaceData['location.lat'] || (spaceData.location && spaceData.location.lat)),
+                lng: Number(spaceData['location.lng'] || (spaceData.location && spaceData.location.lng))
+            };
+        }
+
+        if (spaceData.mainImage) {
+            updatedData.mainImage = spaceData.mainImage;
+        }
+
+        if (spaceData.gallery) {
+            updatedData.gallery = spaceData.gallery;
+        }
+
+        await SpaceModel.findByIdAndUpdate(spaceId, updatedData, { new: true });
+
+        await SpaceElementModel.deleteMany({ spaceId });
+        if (elementsArray.length > 0) {
+            const elements = elementsArray.map((e: any) => ({
+                ...e,
+                spaceId
+            }));
+            await SpaceElementModel.insertMany(elements);
+        }
+
+        return { message: "Prostor je uspešno izmenjen." };
     }
 
     async approveSpace(spaceId: string) {
