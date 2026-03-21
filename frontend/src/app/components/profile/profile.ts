@@ -13,6 +13,10 @@ import { ReservationService } from '../../services/reservation.service';
   templateUrl: './profile.html'
 })
 export class ProfileComponent implements OnInit {
+  private readonly minProfileImageSize = 100;
+  private readonly maxProfileImageSize = 300;
+  private hasInvalidProfileImageSelection = false;
+
   profile: any = null;
   editFirstName = '';
   editLastName = '';
@@ -65,26 +69,100 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  onProfileFileSelected(event: Event): void {
+  async onProfileFileSelected(event: Event): Promise<void> {
+    this.profileMessage = '';
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.profilePicture = input.files[0];
+      const selectedFile = input.files[0];
+      const isValid = await this.validateProfileImage(selectedFile);
+
+      if (!isValid) {
+        this.hasInvalidProfileImageSelection = true;
+        this.profilePicture = null;
+        input.value = '';
+        return;
+      }
+
+      this.hasInvalidProfileImageSelection = false;
+      this.profileError = '';
+      this.profilePicture = selectedFile;
     }
   }
 
-  onUpdateProfile(): void {
+  validateProfileImage(file: File): Promise<boolean> {
+    return new Promise((resolve) => {
+      const validTypes = ['image/jpeg', 'image/png'];
+      if (!validTypes.includes(file.type)) {
+        this.profileError = 'Slika mora biti u JPG ili PNG formatu.';
+        resolve(false);
+        return;
+      }
+
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        if (img.width < this.minProfileImageSize || img.height < this.minProfileImageSize) {
+          this.profileError = `Slika mora biti minimalno ${this.minProfileImageSize}x${this.minProfileImageSize} piksela.`;
+          resolve(false);
+          return;
+        }
+
+        if (img.width > this.maxProfileImageSize || img.height > this.maxProfileImageSize) {
+          this.profileError = `Slika mora biti maksimalno ${this.maxProfileImageSize}x${this.maxProfileImageSize} piksela.`;
+          resolve(false);
+          return;
+        }
+
+        resolve(true);
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        this.profileError = 'Nevalidna slika.';
+        resolve(false);
+      };
+
+      img.src = objectUrl;
+    });
+  }
+
+  async onUpdateProfile(): Promise<void> {
     this.profileMessage = '';
+
+    const formValidationError = this.validateProfileForm();
+    if (formValidationError) {
+      this.profileError = formValidationError;
+      return;
+    }
+
+    if (this.hasInvalidProfileImageSelection) {
+      if (!this.profileError) {
+        this.profileError = 'Profilna slika nije ispravna.';
+      }
+      return;
+    }
+
+    if (this.profilePicture) {
+      const isValidImage = await this.validateProfileImage(this.profilePicture);
+      if (!isValidImage) {
+        this.hasInvalidProfileImageSelection = true;
+        this.profilePicture = null;
+        return;
+      }
+    }
+
     this.profileError = '';
 
     const formData = new FormData();
-    formData.append('firstName', this.editFirstName);
-    formData.append('lastName', this.editLastName);
-    formData.append('email', this.editEmail);
-    formData.append('phone', this.editPhone);
+    formData.append('firstName', this.editFirstName.trim());
+    formData.append('lastName', this.editLastName.trim());
+    formData.append('email', this.editEmail.trim());
+    formData.append('phone', this.editPhone.trim());
 
     if (this.isManager) {
-      formData.append('companyName', this.editCompanyName);
-      formData.append('companyAddress', this.editCompanyAddress);
+      formData.append('companyName', this.editCompanyName.trim());
+      formData.append('companyAddress', this.editCompanyAddress.trim());
     }
 
     if (this.profilePicture) {
@@ -105,6 +183,23 @@ export class ProfileComponent implements OnInit {
         this.profileError = err.error?.message || 'Greška pri ažuriranju profila.';
       }
     });
+  }
+
+  validateProfileForm(): string | null {
+    if (!this.editFirstName.trim() || !this.editLastName.trim() || !this.editEmail.trim() || !this.editPhone.trim()) {
+      return 'Sva osnovna polja su obavezna.';
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(this.editEmail.trim())) {
+      return 'E-mail adresa nije ispravna.';
+    }
+
+    if (this.isManager && (!this.editCompanyName.trim() || !this.editCompanyAddress.trim())) {
+      return 'Polja za firmu su obavezna za menadžera.';
+    }
+
+    return null;
   }
 
   loadReservations(): void {

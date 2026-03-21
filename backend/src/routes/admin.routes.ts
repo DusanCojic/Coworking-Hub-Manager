@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AdminController } from '../controllers/admin.controller';
 import { authMiddleware, adminOnly } from '../middleware/auth.middleware';
-import { profileUpload } from '../middleware/upload.middleware';
+import { profileUpload, validateProfileImageDimensions } from '../middleware/upload.middleware';
 
 const router = Router();
 const adminController = new AdminController();
@@ -12,7 +12,7 @@ router.put('/registrations/:id/approve', authMiddleware, adminOnly, (req, res) =
 router.put('/registrations/:id/reject', authMiddleware, adminOnly, (req, res) => adminController.rejectRegistration(req, res));
 
 router.get('/users', authMiddleware, adminOnly, (req, res) => adminController.getUsers(req, res));
-router.put('/users/:id', authMiddleware, adminOnly, profileUpload.single('profilePicture'), (req, res) => adminController.updateUser(req, res));
+router.put('/users/:id', authMiddleware, adminOnly, profileUpload.single('profilePicture'), validateProfileImageDimensions, (req, res) => adminController.updateUser(req, res));
 router.delete('/users/:id', authMiddleware, adminOnly, (req, res) => adminController.deleteUser(req, res));
 
 // 1.2 Space management

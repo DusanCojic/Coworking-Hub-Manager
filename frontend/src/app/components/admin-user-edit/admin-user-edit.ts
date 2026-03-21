@@ -24,6 +24,10 @@ interface AdminUser {
   templateUrl: './admin-user-edit.html'
 })
 export class AdminUserEditComponent implements OnInit {
+  private readonly minProfileImageSize = 100;
+  private readonly maxProfileImageSize = 300;
+  private hasInvalidProfileImageSelection = false;
+
   userId = '';
   user: AdminUser | null = null;
 
@@ -87,14 +91,31 @@ export class AdminUserEditComponent implements OnInit {
     });
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     this.message = '';
-    this.errorMessage = '';
-
-    if (!this.username.trim() || !this.firstName.trim() || !this.lastName.trim() || !this.email.trim() || !this.phone.trim()) {
-      this.errorMessage = 'Sva osnovna polja su obavezna.';
+    const formValidationError = this.validateForm();
+    if (formValidationError) {
+      this.errorMessage = formValidationError;
       return;
     }
+
+    if (this.hasInvalidProfileImageSelection) {
+      if (!this.errorMessage) {
+        this.errorMessage = 'Profilna slika nije ispravna.';
+      }
+      return;
+    }
+
+    if (this.profilePicture) {
+      const isValidImage = await this.validateProfileImage(this.profilePicture);
+      if (!isValidImage) {
+        this.hasInvalidProfileImageSelection = true;
+        this.profilePicture = null;
+        return;
+      }
+    }
+
+    this.errorMessage = '';
 
     const formData = new FormData();
     formData.append('username', this.username.trim());
@@ -129,11 +150,79 @@ export class AdminUserEditComponent implements OnInit {
     });
   }
 
-  onProfileFileSelected(event: Event): void {
+  async onProfileFileSelected(event: Event): Promise<void> {
+    this.message = '';
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.profilePicture = input.files[0];
+      const selectedFile = input.files[0];
+      const isValid = await this.validateProfileImage(selectedFile);
+
+      if (!isValid) {
+        this.hasInvalidProfileImageSelection = true;
+        this.profilePicture = null;
+        input.value = '';
+        return;
+      }
+
+      this.hasInvalidProfileImageSelection = false;
+      this.errorMessage = '';
+      this.profilePicture = selectedFile;
     }
+  }
+
+  validateProfileImage(file: File): Promise<boolean> {
+    return new Promise((resolve) => {
+      const validTypes = ['image/jpeg', 'image/png'];
+      if (!validTypes.includes(file.type)) {
+        this.errorMessage = 'Slika mora biti u JPG ili PNG formatu.';
+        resolve(false);
+        return;
+      }
+
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        if (img.width < this.minProfileImageSize || img.height < this.minProfileImageSize) {
+          this.errorMessage = `Slika mora biti minimalno ${this.minProfileImageSize}x${this.minProfileImageSize} piksela.`;
+          resolve(false);
+          return;
+        }
+
+        if (img.width > this.maxProfileImageSize || img.height > this.maxProfileImageSize) {
+          this.errorMessage = `Slika mora biti maksimalno ${this.maxProfileImageSize}x${this.maxProfileImageSize} piksela.`;
+          resolve(false);
+          return;
+        }
+
+        resolve(true);
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        this.errorMessage = 'Nevalidna slika.';
+        resolve(false);
+      };
+
+      img.src = objectUrl;
+    });
+  }
+
+  validateForm(): string | null {
+    if (!this.username.trim() || !this.firstName.trim() || !this.lastName.trim() || !this.email.trim() || !this.phone.trim()) {
+      return 'Sva osnovna polja su obavezna.';
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(this.email.trim())) {
+      return 'E-mail adresa nije ispravna.';
+    }
+
+    if (this.role === 'manager' && (!this.companyName.trim() || !this.companyAddress.trim())) {
+      return 'Polja firme su obavezna kada je korisnik menadžer.';
+    }
+
+    return null;
   }
 
   backToUsers(): void {
