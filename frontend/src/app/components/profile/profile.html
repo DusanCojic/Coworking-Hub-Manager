@@ -1,146 +1,155 @@
-<div>
-  <h1>Moj profil</h1>
-
-  @if (profile) {
-    @if (profileMessage) {
-      <div>
-        <p>{{ profileMessage }}</p>
-      </div>
-    }
-
-    @if (profileError) {
-      <div>
-        <p>{{ profileError }}</p>
-      </div>
-    }
-
-    <div>
-      <p><strong>Korisničko ime:</strong> {{ profile.username }}</p>
-      @if (profile.profilePicture) {
-        <img [src]="'http://localhost:4000' + profile.profilePicture" alt="Profilna slika" width="150" />
-      }
-    </div>
-
-    <form (ngSubmit)="onUpdateProfile()">
-      <div>
-        <label for="editFirstName">Ime</label>
-        <input id="editFirstName" type="text" [(ngModel)]="editFirstName" name="editFirstName" />
+<div class="profile-page">
+  <div class="profile-content">
+    <div class="form-card">
+      <div class="card-header-row">
+        <a routerLink="/" class="back-link">← Nazad na početnu</a>
+        <h1 class="form-title">Moj profil</h1>
+        <button class="btn-logout" (click)="logout()">Odjavi se</button>
       </div>
 
-      <div>
-        <label for="editLastName">Prezime</label>
-        <input id="editLastName" type="text" [(ngModel)]="editLastName" name="editLastName" />
-      </div>
-
-      <div>
-        <label for="editEmail">E-mail</label>
-        <input id="editEmail" type="email" [(ngModel)]="editEmail" name="editEmail" />
-      </div>
-
-      <div>
-        <label for="editPhone">Telefon</label>
-        <input id="editPhone" type="text" [(ngModel)]="editPhone" name="editPhone" />
-      </div>
-
-      @if (isManager) {
-        <div>
-          <label for="editCompanyName">Naziv firme</label>
-          <input id="editCompanyName" type="text" [(ngModel)]="editCompanyName" name="editCompanyName" />
-        </div>
-
-        <div>
-          <label for="editCompanyAddress">Adresa sedišta</label>
-          <input id="editCompanyAddress" type="text" [(ngModel)]="editCompanyAddress" name="editCompanyAddress" />
-        </div>
-
-        <div>
-          <label for="editCompanyId">Matični broj</label>
-          <input id="editCompanyId" type="text" [(ngModel)]="editCompanyId" name="editCompanyId" readonly />
-        </div>
-
-        <div>
-          <label for="editPib">PIB</label>
-          <input id="editPib" type="text" [(ngModel)]="editPib" name="editPib" readonly />
-        </div>
-      }
-
-      <div>
-        <label for="editProfilePicture">Profilna slika</label>
-        <input id="editProfilePicture" type="file" (change)="onProfileFileSelected($event)" accept="image/jpeg,image/png" />
-      </div>
-
-      <button type="submit">Ažuriraj profil</button>
-    </form>
-
-    @if (!isManager) {
-      <div>
-        <h2>Moje rezervacije</h2>
-
-        @if (reservations.length > 0) {
-          <table>
-            <thead>
-              <tr>
-                <th (click)="sortResBy('spaceName')">
-                  Naziv prostora
-                  @if (resSortColumn === 'spaceName') {
-                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                  }
-                </th>
-                <th (click)="sortResBy('city')">
-                  Grad
-                  @if (resSortColumn === 'city') {
-                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                  }
-                </th>
-                <th (click)="sortResBy('startTime')">
-                  Termin OD
-                  @if (resSortColumn === 'startTime') {
-                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                  }
-                </th>
-                <th (click)="sortResBy('endTime')">
-                  Termin DO
-                  @if (resSortColumn === 'endTime') {
-                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                  }
-                </th>
-                <th (click)="sortResBy('status')">
-                  Status
-                  @if (resSortColumn === 'status') {
-                    {{ resSortDirection === 'asc' ? '▲' : '▼' }}
-                  }
-                </th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (res of reservations; track res._id) {
-                <tr>
-                  <td>{{ res.spaceId?.name }}</td>
-                  <td>{{ res.spaceId?.city }}</td>
-                  <td>{{ res.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
-                  <td>{{ res.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
-                  <td>{{ res.status }}</td>
-                  <td>
-                    @if (canCancel(res)) {
-                      <button (click)="onCancel(res._id)">Otkaži</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p>Nemate rezervacija.</p>
+      @if (profile) {
+        @if (profileMessage) {
+          <div class="alert alert-success"><p>{{ profileMessage }}</p></div>
         }
-      </div>
-    }
-  }
 
-  <div>
-    <p>
-      <a routerLink="/">Nazad na početnu</a>
-    </p>
-    <button (click)="logout()">Odjavi se</button>
+        @if (profileError) {
+          <div class="alert alert-error"><p>{{ profileError }}</p></div>
+        }
+
+        <div class="profile-header">
+          @if (profile.profilePicture) {
+            <img [src]="'http://localhost:4000' + profile.profilePicture" alt="Profilna slika" class="profile-avatar" />
+          }
+          <p class="profile-username"><strong>Korisničko ime:</strong> {{ profile.username }}</p>
+        </div>
+
+        <form (ngSubmit)="onUpdateProfile()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editFirstName">Ime</label>
+              <input id="editFirstName" type="text" [(ngModel)]="editFirstName" name="editFirstName" />
+            </div>
+
+            <div class="form-group">
+              <label for="editLastName">Prezime</label>
+              <input id="editLastName" type="text" [(ngModel)]="editLastName" name="editLastName" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editEmail">E-mail</label>
+              <input id="editEmail" type="email" [(ngModel)]="editEmail" name="editEmail" />
+            </div>
+
+            <div class="form-group">
+              <label for="editPhone">Telefon</label>
+              <input id="editPhone" type="text" [(ngModel)]="editPhone" name="editPhone" />
+            </div>
+          </div>
+
+          @if (isManager) {
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editCompanyName">Naziv firme</label>
+                <input id="editCompanyName" type="text" [(ngModel)]="editCompanyName" name="editCompanyName" />
+              </div>
+
+              <div class="form-group">
+                <label for="editCompanyAddress">Adresa sedišta</label>
+                <input id="editCompanyAddress" type="text" [(ngModel)]="editCompanyAddress" name="editCompanyAddress" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editCompanyId">Matični broj</label>
+                <input id="editCompanyId" type="text" [(ngModel)]="editCompanyId" name="editCompanyId" readonly />
+              </div>
+
+              <div class="form-group">
+                <label for="editPib">PIB</label>
+                <input id="editPib" type="text" [(ngModel)]="editPib" name="editPib" readonly />
+              </div>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="editProfilePicture">Profilna slika</label>
+            <input id="editProfilePicture" type="file" (change)="onProfileFileSelected($event)" accept="image/jpeg,image/png" />
+          </div>
+
+          <button type="submit" class="btn-primary">Ažuriraj profil</button>
+        </form>
+
+        @if (!isManager) {
+          <div class="reservations-section">
+            <h2>Moje rezervacije</h2>
+
+            @if (reservations.length > 0) {
+              <div class="table-wrapper">
+                <table class="landing-table">
+                  <thead>
+                    <tr>
+                      <th class="sortable" (click)="sortResBy('spaceName')">
+                        Naziv prostora
+                        @if (resSortColumn === 'spaceName') {
+                          {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                        }
+                      </th>
+                      <th class="sortable" (click)="sortResBy('city')">
+                        Grad
+                        @if (resSortColumn === 'city') {
+                          {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                        }
+                      </th>
+                      <th class="sortable" (click)="sortResBy('startTime')">
+                        Termin OD
+                        @if (resSortColumn === 'startTime') {
+                          {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                        }
+                      </th>
+                      <th class="sortable" (click)="sortResBy('endTime')">
+                        Termin DO
+                        @if (resSortColumn === 'endTime') {
+                          {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                        }
+                      </th>
+                      <th class="sortable" (click)="sortResBy('status')">
+                        Status
+                        @if (resSortColumn === 'status') {
+                          {{ resSortDirection === 'asc' ? '▲' : '▼' }}
+                        }
+                      </th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (res of reservations; track res._id) {
+                      <tr>
+                        <td>{{ res.spaceId?.name }}</td>
+                        <td>{{ res.spaceId?.city }}</td>
+                        <td>{{ res.startTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                        <td>{{ res.endTime | date:'dd.MM.yyyy HH:mm' }}</td>
+                        <td><span class="status-badge">{{ res.status }}</span></td>
+                        <td>
+                          @if (canCancel(res)) {
+                            <button class="btn-action btn-danger" (click)="onCancel(res._id)">Otkaži</button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="empty-text">Nemate rezervacija.</p>
+            }
+          </div>
+        }
+      }
+
+
+    </div>
   </div>
 </div>

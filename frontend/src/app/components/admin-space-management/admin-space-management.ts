@@ -14,7 +14,8 @@ interface AdminSpace {
 @Component({
   selector: 'app-admin-space-management',
   standalone: true,
-  templateUrl: './admin-space-management.html'
+  templateUrl: './admin-space-management.html',
+  styleUrl: './admin-space-management.css'
 })
 export class AdminSpaceManagementComponent implements OnInit {
   pendingSpaces: AdminSpace[] = [];

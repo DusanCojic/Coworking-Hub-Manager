@@ -1,0 +1,179 @@
+.admin-section {
+  margin-bottom: 28px;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 20px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* Cards */
+.landing-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+.landing-card h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 18px;
+}
+
+/* Alerts */
+.alert p {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 0 0 20px;
+  border-left: 3px solid;
+}
+
+.alert-success p {
+  background: #f0fff4;
+  color: #2e7d32;
+  border-left-color: #2e7d32;
+}
+
+.alert-error p {
+  background: #fff0f0;
+  color: #d32f2f;
+  border-left-color: #d32f2f;
+}
+
+/* Tables */
+.table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.landing-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.landing-table thead th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 12px;
+  border-bottom: 2px solid #f0f0f0;
+  white-space: nowrap;
+}
+
+.landing-table tbody td {
+  padding: 12px;
+  font-size: 14px;
+  color: #333;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.landing-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.landing-table tbody tr:hover {
+  background: #fafafe;
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-pending {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.status-active {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.status-rejected {
+  background: #ffebee;
+  color: #c62828;
+}
+
+/* Buttons */
+.btn-approve {
+  padding: 8px 18px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-approve:hover {
+  opacity: 0.9;
+}
+
+.btn-approve:active {
+  transform: scale(0.97);
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #888;
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .landing-card {
+    padding: 24px 18px;
+    border-radius: 12px;
+  }
+
+  .landing-card h2 {
+    font-size: 19px;
+  }
+
+  .landing-table thead th,
+  .landing-table tbody td {
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-card {
+    padding: 20px 14px;
+    border-radius: 10px;
+  }
+
+  .landing-card h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .landing-card {
+    padding: 16px 12px;
+  }
+}

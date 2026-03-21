@@ -1,43 +1,49 @@
-<div>
-  <h2>Manager kalendar</h2>
+<div class="calendar-section">
+  <div class="landing-card">
+    <h2>Manager kalendar</h2>
 
-  <div>
-    <label for="manager-space">Prostor:</label>
-    <select id="manager-space" [(ngModel)]="selectedSpaceId" (change)="onSpaceChange()">
-      <option value="">Izaberite prostor</option>
-      @for (space of managedSpaces; track space._id) {
-        <option [value]="space._id">{{ space.name }} - {{ space.city }}</option>
-      }
-    </select>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="manager-space">Prostor:</label>
+        <select id="manager-space" [(ngModel)]="selectedSpaceId" (change)="onSpaceChange()">
+          <option value="">Izaberite prostor</option>
+          @for (space of managedSpaces; track space._id) {
+            <option [value]="space._id">{{ space.name }} - {{ space.city }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="manager-element">Element:</label>
+        <select
+          id="manager-element"
+          [(ngModel)]="selectedElementId"
+          (change)="onElementChange()"
+          [disabled]="!selectedSpaceId || elements.length === 0">
+          <option value="">Izaberite element</option>
+          @for (element of elements; track element._id) {
+            <option [value]="element._id">{{ getElementLabel(element) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (selectedElementType === 'office' || selectedElementType === 'conference_room') {
+      <p class="hint-text">Prevucite rezervaciju na novi termin da biste je pomerili.</p>
+    }
+
+    @if (message) {
+      <div class="alert alert-success"><p>{{ message }}</p></div>
+    }
+
+    @if (error) {
+      <div class="alert alert-error"><p>{{ error }}</p></div>
+    }
+
+    @if (selectedElementId) {
+      <div class="calendar-wrapper">
+        <full-calendar [options]="calendarOptions"></full-calendar>
+      </div>
+    }
   </div>
-
-  <div>
-    <label for="manager-element">Element:</label>
-    <select
-      id="manager-element"
-      [(ngModel)]="selectedElementId"
-      (change)="onElementChange()"
-      [disabled]="!selectedSpaceId || elements.length === 0">
-      <option value="">Izaberite element</option>
-      @for (element of elements; track element._id) {
-        <option [value]="element._id">{{ getElementLabel(element) }}</option>
-      }
-    </select>
-  </div>
-
-  @if (selectedElementType === 'office' || selectedElementType === 'conference_room') {
-    <p>Prevucite rezervaciju na novi termin da biste je pomerili.</p>
-  }
-
-  @if (message) {
-    <p>{{ message }}</p>
-  }
-
-  @if (error) {
-    <p>{{ error }}</p>
-  }
-
-  @if (selectedElementId) {
-    <full-calendar [options]="calendarOptions"></full-calendar>
-  }
 </div>

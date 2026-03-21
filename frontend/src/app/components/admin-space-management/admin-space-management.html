@@ -1,75 +1,83 @@
-<div>
-  <h1>Administracija prostora</h1>
+<div class="admin-section">
+  <h1 class="section-title">Administracija prostora</h1>
 
   @if (message) {
-    <p>{{ message }}</p>
+    <div class="alert alert-success"><p>{{ message }}</p></div>
   }
 
   @if (errorMessage) {
-    <p>{{ errorMessage }}</p>
+    <div class="alert alert-error"><p>{{ errorMessage }}</p></div>
   }
 
-  <h2>Pending prostori</h2>
-  @if (pendingSpaces.length > 0) {
-    <table>
-      <thead>
-        <tr>
-          <th>Naziv</th>
-          <th>Grad</th>
-          <th>Adresa</th>
-          <th>Firma</th>
-          <th>Cena po satu</th>
-          <th>Status</th>
-          <th>Akcija</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (space of pendingSpaces; track space._id) {
-          <tr>
-            <td>{{ space.name }}</td>
-            <td>{{ space.city }}</td>
-            <td>{{ space.address }}</td>
-            <td>{{ space.companyName }}</td>
-            <td>{{ space.pricePerHour }}</td>
-            <td>{{ space.status }}</td>
-            <td>
-              <button type="button" (click)="approveSpace(space)">Odobri</button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  } @else {
-    <p>Nema pending prostora.</p>
-  }
+  <div class="landing-card">
+    <h2>Pending prostori</h2>
+    @if (pendingSpaces.length > 0) {
+      <div class="table-wrapper">
+        <table class="landing-table">
+          <thead>
+            <tr>
+              <th>Naziv</th>
+              <th>Grad</th>
+              <th>Adresa</th>
+              <th>Firma</th>
+              <th>Cena po satu</th>
+              <th>Status</th>
+              <th>Akcija</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (space of pendingSpaces; track space._id) {
+              <tr>
+                <td>{{ space.name }}</td>
+                <td>{{ space.city }}</td>
+                <td>{{ space.address }}</td>
+                <td>{{ space.companyName }}</td>
+                <td>{{ space.pricePerHour }}</td>
+                <td><span class="status-badge status-pending">{{ space.status }}</span></td>
+                <td>
+                  <button type="button" class="btn-approve" (click)="approveSpace(space)">Odobri</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty-text">Nema pending prostora.</p>
+    }
+  </div>
 
-  <h2>Odobreni prostori</h2>
-  @if (approvedSpaces.length > 0) {
-    <table>
-      <thead>
-        <tr>
-          <th>Naziv</th>
-          <th>Grad</th>
-          <th>Adresa</th>
-          <th>Firma</th>
-          <th>Cena po satu</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (space of approvedSpaces; track space._id) {
-          <tr>
-            <td>{{ space.name }}</td>
-            <td>{{ space.city }}</td>
-            <td>{{ space.address }}</td>
-            <td>{{ space.companyName }}</td>
-            <td>{{ space.pricePerHour }}</td>
-            <td>{{ space.status }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  } @else {
-    <p>Nema odobrenih prostora.</p>
-  }
+  <div class="landing-card">
+    <h2>Odobreni prostori</h2>
+    @if (approvedSpaces.length > 0) {
+      <div class="table-wrapper">
+        <table class="landing-table">
+          <thead>
+            <tr>
+              <th>Naziv</th>
+              <th>Grad</th>
+              <th>Adresa</th>
+              <th>Firma</th>
+              <th>Cena po satu</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (space of approvedSpaces; track space._id) {
+              <tr>
+                <td>{{ space.name }}</td>
+                <td>{{ space.city }}</td>
+                <td>{{ space.address }}</td>
+                <td>{{ space.companyName }}</td>
+                <td>{{ space.pricePerHour }}</td>
+                <td><span class="status-badge status-active">{{ space.status }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty-text">Nema odobrenih prostora.</p>
+    }
+  </div>
 </div>

@@ -34,7 +34,8 @@ interface SpaceFormInput {
   selector: 'app-edit-space',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  templateUrl: './edit-space.html'
+  templateUrl: './edit-space.html',
+  styleUrl: './edit-space.css'
 })
 export class EditSpaceComponent implements OnInit {
   spaceId = '';

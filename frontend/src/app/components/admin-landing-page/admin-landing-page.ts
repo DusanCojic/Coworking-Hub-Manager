@@ -8,7 +8,8 @@ import { AdminStatsComponent } from '../admin-stats/admin-stats';
   selector: 'app-admin-landing-page',
   standalone: true,
   imports: [AdminUserManagementComponent, AdminSpaceManagementComponent, AdminStatsComponent],
-  templateUrl: './admin-landing-page.html'
+  templateUrl: './admin-landing-page.html',
+  styleUrl: './admin-landing-page.css'
 })
 export class AdminLandingPageComponent {
   constructor(private authService: AuthService) {}

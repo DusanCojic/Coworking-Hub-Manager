@@ -22,7 +22,8 @@ interface AdminUser {
   selector: 'app-admin-user-management',
   standalone: true,
   imports: [RouterLink],
-  templateUrl: './admin-user-management.html'
+  templateUrl: './admin-user-management.html',
+  styleUrl: './admin-user-management.css'
 })
 export class AdminUserManagementComponent implements OnInit {
   users: AdminUser[] = [];

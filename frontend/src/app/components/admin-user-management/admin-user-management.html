@@ -1,64 +1,64 @@
-<div>
-  <h1>Administracija korisnika</h1>
+<div class="admin-section">
+  <h1 class="section-title">Administracija korisnika</h1>
 
   @if (message) {
-    <p>{{ message }}</p>
+    <div class="alert alert-success"><p>{{ message }}</p></div>
   }
 
   @if (errorMessage) {
-    <p>{{ errorMessage }}</p>
+    <div class="alert alert-error"><p>{{ errorMessage }}</p></div>
   }
 
-  @if (users.length > 0) {
-    <table>
-      <thead>
-        <tr>
-          <th>Korisničko ime</th>
-          <th>Ime</th>
-          <th>Prezime</th>
-          <th>E-mail</th>
-          <th>Telefon</th>
-          <th>Uloga</th>
-          <th>Status</th>
-          <th>Profilna slika</th>
-          <th>Naziv firme</th>
-          <th>Adresa firme</th>
-          <th>Matični broj</th>
-          <th>PIB</th>
-          <th>Akcije</th>
-        </tr>
-      </thead>
-      <tbody>
+  <div class="landing-card">
+    @if (users.length > 0) {
+      <div class="user-grid">
         @for (user of users; track user._id) {
-          <tr>
-            <td>{{ user.username }}</td>
-            <td>{{ user.firstName }}</td>
-            <td>{{ user.lastName }}</td>
-            <td>{{ user.email }}</td>
-            <td>{{ user.phone }}</td>
-            <td>{{ user.role }}</td>
-            <td>{{ user.status }}</td>
-            <td>
-              @if (user.profilePicture) {
-                <img [src]="'http://localhost:4000' + user.profilePicture" alt="Profilna slika" width="60" />
-              } @else {
-                <span>-</span>
+          <div class="user-card">
+            <div class="user-card-header">
+              <div class="user-identity">
+                @if (user.profilePicture) {
+                  <img [src]="'http://localhost:4000' + user.profilePicture" alt="Profilna slika" class="table-avatar" />
+                } @else {
+                  <div class="avatar-placeholder">{{ (user.firstName[0] || '') + (user.lastName[0] || '') }}</div>
+                }
+                <div class="user-name-block">
+                  <span class="user-fullname">{{ user.firstName }} {{ user.lastName }}</span>
+                  <span class="user-username">{{'@'}}{{ user.username }}</span>
+                </div>
+              </div>
+              <div class="user-badges">
+                <span class="status-badge">{{ user.role }}</span>
+                <span class="status-badge" [class.status-active]="user.status === 'active'" [class.status-pending]="user.status === 'pending'" [class.status-rejected]="user.status === 'rejected'">{{ user.status }}</span>
+              </div>
+            </div>
+
+            <div class="user-card-body">
+              <div class="user-detail"><span class="detail-label">E-mail</span><span class="detail-value">{{ user.email }}</span></div>
+              <div class="user-detail"><span class="detail-label">Telefon</span><span class="detail-value">{{ user.phone || '-' }}</span></div>
+              @if (user.companyName) {
+                <div class="user-detail"><span class="detail-label">Firma</span><span class="detail-value">{{ user.companyName }}</span></div>
               }
-            </td>
-            <td>{{ user.companyName || '-' }}</td>
-            <td>{{ user.companyAddress || '-' }}</td>
-            <td>{{ user.companyId || '-' }}</td>
-            <td>{{ user.pib || '-' }}</td>
-            <td>
-              <button type="button" [routerLink]="['/admin/users', user._id, 'edit']">Ažuriraj</button>
-              <button type="button" (click)="toggleApproval(user)">{{ getApprovalLabel(user) }}</button>
-              <button type="button" (click)="deleteUser(user)">Obriši</button>
-            </td>
-          </tr>
+              @if (user.companyAddress) {
+                <div class="user-detail"><span class="detail-label">Adresa firme</span><span class="detail-value">{{ user.companyAddress }}</span></div>
+              }
+              @if (user.companyId) {
+                <div class="user-detail"><span class="detail-label">Matični broj</span><span class="detail-value">{{ user.companyId }}</span></div>
+              }
+              @if (user.pib) {
+                <div class="user-detail"><span class="detail-label">PIB</span><span class="detail-value">{{ user.pib }}</span></div>
+              }
+            </div>
+
+            <div class="user-card-footer">
+              <button type="button" class="btn-action btn-edit" [routerLink]="['/admin/users', user._id, 'edit']">Ažuriraj</button>
+              <button type="button" class="btn-action btn-approve" (click)="toggleApproval(user)">{{ getApprovalLabel(user) }}</button>
+              <button type="button" class="btn-action btn-danger" (click)="deleteUser(user)">Obriši</button>
+            </div>
+          </div>
         }
-      </tbody>
-    </table>
-  } @else {
-    <p>Nema korisničkih naloga za prikaz.</p>
-  }
+      </div>
+    } @else {
+      <p class="empty-text">Nema korisničkih naloga za prikaz.</p>
+    }
+  </div>
 </div>

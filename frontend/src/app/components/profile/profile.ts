@@ -10,7 +10,8 @@ import { ReservationService } from '../../services/reservation.service';
   selector: 'app-profile',
   standalone: true,
   imports: [FormsModule, RouterLink, DatePipe],
-  templateUrl: './profile.html'
+  templateUrl: './profile.html',
+  styleUrl: './profile.css'
 })
 export class ProfileComponent implements OnInit {
   private readonly minProfileImageSize = 100;

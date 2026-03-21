@@ -21,7 +21,8 @@ interface AdminUser {
   selector: 'app-admin-user-edit',
   standalone: true,
   imports: [FormsModule],
-  templateUrl: './admin-user-edit.html'
+  templateUrl: './admin-user-edit.html',
+  styleUrl: './admin-user-edit.css'
 })
 export class AdminUserEditComponent implements OnInit {
   private readonly minProfileImageSize = 100;

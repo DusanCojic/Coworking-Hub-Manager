@@ -35,7 +35,8 @@ interface SpaceFormInput {
   selector: 'app-add-space',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  templateUrl: './add-space.html'
+  templateUrl: './add-space.html',
+  styleUrl: './add-space.css'
 })
 export class AddSpaceComponent {
   name = '';

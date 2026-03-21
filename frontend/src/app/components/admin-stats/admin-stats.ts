@@ -7,7 +7,8 @@ import { StatsService } from '../../services/stats.service';
   selector: 'app-admin-stats',
   standalone: true,
   imports: [BaseChartDirective],
-  templateUrl: './admin-stats.html'
+  templateUrl: './admin-stats.html',
+  styleUrl: './admin-stats.css'
 })
 export class AdminStatsComponent implements OnInit {
   errorMessage = '';

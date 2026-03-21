@@ -12,7 +12,8 @@ import { ManagerCalenderComponent } from '../manager-calender/manager-calender';
   selector: 'app-manager-landing-page',
   standalone: true,
   imports: [RouterLink, DatePipe, FormsModule, ManagerCalenderComponent],
-  templateUrl: './manager-landing-page.html'
+  templateUrl: './manager-landing-page.html',
+  styleUrl: './manager-landing-page.css'
 })
 export class ManagerLandingPageComponent implements OnInit {
   managedSpaces: any[] = [];

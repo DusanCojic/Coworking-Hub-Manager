@@ -12,7 +12,8 @@ import { ReservationService } from '../../services/reservation.service';
   selector: 'app-manager-calender',
   standalone: true,
   imports: [FormsModule, FullCalendarModule],
-  templateUrl: './manager-calender.html'
+  templateUrl: './manager-calender.html',
+  styleUrl: './manager-calender.css'
 })
 export class ManagerCalenderComponent implements OnInit {
   managedSpaces: any[] = [];
