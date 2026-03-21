@@ -7,7 +7,8 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-forgot-password',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
-  templateUrl: './forgot-password.html'
+  templateUrl: './forgot-password.html',
+  styleUrl: './forgot-password.css'
 })
 export class ForgotPasswordComponent {
   form = new FormGroup({

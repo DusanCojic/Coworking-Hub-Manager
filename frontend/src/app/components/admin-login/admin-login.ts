@@ -6,7 +6,8 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-admin-login',
   standalone: true,
   imports: [FormsModule],
-  templateUrl: './admin-login.html'
+  templateUrl: './admin-login.html',
+  styleUrl: './admin-login.css'
 })
 export class AdminLoginComponent {
   username = '';

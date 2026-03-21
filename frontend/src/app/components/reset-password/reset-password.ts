@@ -7,7 +7,8 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-reset-password',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
-  templateUrl: './reset-password.html'
+  templateUrl: './reset-password.html',
+  styleUrl: './reset-password.css'
 })
 export class ResetPasswordComponent implements OnInit, OnDestroy {
   form = new FormGroup({
