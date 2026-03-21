@@ -5,14 +5,17 @@ import { DatePipe } from '@angular/common';
 import { SpaceService } from '../../services/space.service';
 import { AuthService } from '../../services/auth.service';
 import { ManagerCalendarComponent } from '../reservation-calendar/reservation-calendar';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 declare var L: any;
 
 @Component({
   selector: 'app-space-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, ManagerCalendarComponent, DatePipe],
-  templateUrl: './space-detail.html'
+  imports: [RouterLink, FormsModule, ManagerCalendarComponent, DatePipe, HeaderComponent, FooterComponent],
+  templateUrl: './space-detail.html',
+  styleUrl: './space-detail.css'
 })
 export class SpaceDetailComponent implements OnInit, AfterViewChecked {
   space: any = null;

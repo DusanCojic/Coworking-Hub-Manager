@@ -1,41 +1,58 @@
 @if (searchType && elements.length > 0) {
-  <div>
+  <div class="calendar-card">
     <h2>Kalendar zauzetosti</h2>
 
     @if (searchType !== 'open_space' && elements.length > 1) {
-      <div>
-        <button (click)="prevElement()" [disabled]="currentElementIndex === 0">&#9664; Ulevo</button>
-        <span> {{ elements[currentElementIndex].name }} ({{ currentElementIndex + 1 }} / {{ elements.length }}) </span>
-        <button (click)="nextElement()" [disabled]="currentElementIndex === elements.length - 1">Udesno &#9654;</button>
+      <div class="element-nav">
+        <button class="nav-btn" (click)="prevElement()" [disabled]="currentElementIndex === 0">&#9664; Ulevo</button>
+        <span>{{ elements[currentElementIndex].name }} ({{ currentElementIndex + 1 }} / {{ elements.length }})</span>
+        <button class="nav-btn" (click)="nextElement()" [disabled]="currentElementIndex === elements.length - 1">Udesno &#9654;</button>
       </div>
     }
 
     @if (searchType !== 'open_space' && elements.length === 1) {
-      <p>{{ elements[0].name }}</p>
+      <p class="element-name">{{ elements[0].name }}</p>
     }
 
     @if (searchType === 'open_space') {
-      <p>Ukupno mesta: {{ openSpaceTotalCapacity }}</p>
+      <p class="capacity-info">Ukupno mesta: <strong>{{ openSpaceTotalCapacity }}</strong></p>
     }
 
-    <div>
-      <button (click)="prevWeek()">&#9664; Prethodna nedelja</button>
-      <button (click)="nextWeek()">Sledeća nedelja &#9654;</button>
+    <div class="week-nav">
+      <button class="week-btn" (click)="prevWeek()">&#9664; Prethodna nedelja</button>
+      <button class="week-btn" (click)="nextWeek()">Sledeća nedelja &#9654;</button>
     </div>
 
-    <full-calendar #calendar [options]="calendarOptions"></full-calendar>
+    <div class="calendar-wrapper">
+      <full-calendar #calendar [options]="calendarOptions"></full-calendar>
+    </div>
+
+    <div class="calendar-legend">
+      <div class="legend-item">
+        <span class="legend-color legend-confirmed"></span>
+        <span>Odobreno</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-color legend-pending"></span>
+        <span>Na čekanju</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-color legend-full"></span>
+        <span>Popunjeno</span>
+      </div>
+    </div>
 
     @if (isLoggedIn && isMember && !isBanned) {
       @if (selectionComplete) {
-        <div>
-          <p>Izabrani termin: {{ formatSelection() }}</p>
-          <button (click)="onReserve()" [disabled]="reservationInProgress">Rezerviši</button>
+        <div class="selection-info">
+          <p>Izabrani termin: <strong>{{ formatSelection() }}</strong></p>
+          <button class="reserve-btn" (click)="onReserve()" [disabled]="reservationInProgress">Rezerviši</button>
         </div>
       }
     }
 
     @if (reservationMessage) {
-      <p>{{ reservationMessage }}</p>
+      <p class="reservation-message">{{ reservationMessage }}</p>
     }
   </div>
 }

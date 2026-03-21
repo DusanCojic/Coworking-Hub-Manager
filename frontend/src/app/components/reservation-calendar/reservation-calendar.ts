@@ -10,7 +10,8 @@ import { SpaceService } from '../../services/space.service';
   selector: 'app-manager-calendar',
   standalone: true,
   imports: [FullCalendarModule],
-  templateUrl: './reservation-calendar.html'
+  templateUrl: './reservation-calendar.html',
+  styleUrl: './reservation-calendar.css'
 })
 export class ManagerCalendarComponent implements OnInit, OnChanges {
   private static readonly SLOT_MINUTES = 15;
@@ -199,7 +200,7 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
       }
 
       const sortedBoundaries = Array.from(boundaries.values()).sort((a, b) => a - b);
-      const segments: Array<{ start: Date; end: Date; count: number }> = [];
+      const segments: Array<{ start: Date; end: Date; count: number; confirmedCount: number; pendingCount: number }> = [];
 
       for (let i = 0; i < sortedBoundaries.length - 1; i++) {
         const start = new Date(sortedBoundaries[i]);
@@ -208,34 +209,49 @@ export class ManagerCalendarComponent implements OnInit, OnChanges {
           continue;
         }
 
-        const count = this.rawEvents.filter((event: any) => {
+        const overlapping = this.rawEvents.filter((event: any) => {
           const eventStart = new Date(event.startTime);
           const eventEnd = new Date(event.endTime);
           return eventStart < end && eventEnd > start;
-        }).length;
+        });
 
+        const count = overlapping.length;
         if (count > 0) {
-          segments.push({ start, end, count });
+          const confirmedCount = overlapping.filter((e: any) => e.status === 'confirmed').length;
+          const pendingCount = overlapping.filter((e: any) => e.status === 'pending').length;
+          segments.push({ start, end, count, confirmedCount, pendingCount });
         }
       }
 
-      this.calendarEvents = segments.map((block) => ({
-        title: `${block.count}/${totalCapacity}`,
-        start: block.start.toISOString(),
-        end: block.end.toISOString(),
-        color: block.count >= totalCapacity ? '#e74c3c' : '#ffcccc',
-        editable: false,
-        extendedProps: {
-          isFull: block.count >= totalCapacity,
-          isOccupancy: true
+      this.calendarEvents = segments.map((block) => {
+        let color: string;
+        if (block.count >= totalCapacity) {
+          color = '#e74c3c';
+        } else if (block.confirmedCount > 0 && block.pendingCount > 0) {
+          color = '#e67e22';
+        } else if (block.pendingCount > 0) {
+          color = '#f39c12';
+        } else {
+          color = '#27ae60';
         }
-      }));
+        return {
+          title: `${block.count}/${totalCapacity}`,
+          start: block.start.toISOString(),
+          end: block.end.toISOString(),
+          color,
+          editable: false,
+          extendedProps: {
+            isFull: block.count >= totalCapacity,
+            isOccupancy: true
+          }
+        };
+      });
     } else {
       this.calendarEvents = this.rawEvents.map(e => ({
-        title: 'Zauzeto',
+        title: e.status === 'confirmed' ? 'Odobreno' : 'Na čekanju',
         start: e.startTime,
         end: e.endTime,
-        color: '#e74c3c',
+        color: e.status === 'confirmed' ? '#27ae60' : '#f39c12',
         editable: false
       }));
     }

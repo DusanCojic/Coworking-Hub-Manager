@@ -1,79 +1,112 @@
-@if (space) {
-  <div>
-    <h1>{{ space.name }}</h1>
-    <p>{{ space.city }}, {{ space.address }}</p>
-    <p>{{ space.description }}</p>
-    <p>Kompanija: {{ space.companyName }}</p>
-    <p>Menadžer prostora: {{ space.manager?.fullName || 'Nije dostupno' }}</p>
-    <p>Cena po satu: {{ space.pricePerHour }} RSD</p>
-    <p>Lajkovi: {{ space.likes }} | Dislajkovi: {{ space.dislikes }}</p>
+<div class="detail-page">
+  <app-header></app-header>
 
-    @if (isLoggedIn && isMember) {
-      <div>
-        <button (click)="onLike()" [disabled]="isBanned || !canReact">Lajk ({{ space.likes }})</button>
-        <button (click)="onDislike()" [disabled]="isBanned || !canReact">Dislajk ({{ space.dislikes }})</button>
-        @if (reactMessage) {
-          <p>{{ reactMessage }}</p>
-        }
-      </div>
-    }
+  @if (space) {
+    <div class="detail-content">
 
-    <div>
-      <h2>Galerija</h2>
-      <div>
-        <img [src]="selectedImage" alt="Glavna slika" width="600" />
-      </div>
-      <div>
-        <img [src]="space.mainImage" alt="Glavna slika" width="100" (click)="selectImage(space.mainImage)" />
-        @for (img of space.gallery; track img) {
-          <img [src]="img" alt="Galerija" width="100" (click)="selectImage(img)" />
-        }
-      </div>
-    </div>
+      <div class="detail-card card-full">
+        <div class="space-header">
+          <div class="space-title-row">
+            <h1>{{ space.name }}</h1>
+            <a class="back-link" routerLink="/">← Nazad na početnu</a>
+          </div>
+          <p class="space-location">{{ space.city }}, {{ space.address }}</p>
+        </div>
+        <p class="space-description">{{ space.description }}</p>
+        <div class="info-grid">
+          <div class="info-item">
+            <p class="info-label">Kompanija</p>
+            <p class="info-value">{{ space.companyName }}</p>
+          </div>
+          <div class="info-item">
+            <p class="info-label">Menadžer</p>
+            <p class="info-value">{{ space.manager?.fullName || 'N/A' }}</p>
+          </div>
+          <div class="info-item">
+            <p class="info-label">Cena po satu</p>
+            <p class="info-value">{{ space.pricePerHour }} RSD</p>
+          </div>
+          <div class="info-item">
+            <p class="info-label">Lajkovi</p>
+            <p class="info-value">{{ space.likes }}</p>
+          </div>
+          <div class="info-item">
+            <p class="info-label">Dislajkovi</p>
+            <p class="info-value">{{ space.dislikes }}</p>
+          </div>
+        </div>
 
-    <div>
-      <h2>Lokacija</h2>
-      <div id="space-map" style="height: 400px; width: 100%;"></div>
-    </div>
-
-    @if (lastComments.length > 0) {
-      <div>
-        <h2>Poslednje recenzije</h2>
-        @for (comment of lastComments; track comment._id) {
-          <div [style.border]="isCurrentUserComment(comment) ? '2px solid #4a90d9' : 'none'"
-               [style.padding]="isCurrentUserComment(comment) ? '8px' : '0'"
-               [style.border-radius]="isCurrentUserComment(comment) ? '6px' : '0'">
-            <p><strong>{{ comment.username }}</strong></p>
-            <p>{{ comment.createdAt | date:'dd.MM.yyyy. HH:mm' }}</p>
-            <p>{{ comment.text }}</p>
+        @if (isLoggedIn && isMember) {
+          <div class="reactions">
+            <button class="reaction-btn like-btn" (click)="onLike()" [disabled]="isBanned || !canReact">👍 Lajk ({{ space.likes }})</button>
+            <button class="reaction-btn dislike-btn" (click)="onDislike()" [disabled]="isBanned || !canReact">👎 Dislajk ({{ space.dislikes }})</button>
+            @if (reactMessage) {
+              <p class="react-message">{{ reactMessage }}</p>
+            }
           </div>
         }
       </div>
-    }
 
-    @if (isLoggedIn && isMember) {
-      <div>
-        <h2>Ostavite komentar</h2>
-        @if (interactionMessage) {
-          <p>{{ interactionMessage }}</p>
-        }
-        <form (ngSubmit)="onSubmitComment()">
-          <div>
-            <textarea [(ngModel)]="commentText" name="commentText" rows="4" placeholder="Unesite komentar..." [disabled]="!canComment || isBanned"></textarea>
+      <div class="cards-grid">
+        <div class="detail-card">
+          <h2>Galerija</h2>
+          <img class="gallery-main" [src]="selectedImage" alt="Glavna slika" />
+          <div class="gallery-thumbs">
+            <img class="gallery-thumb" [class.active]="selectedImage === space.mainImage" [src]="space.mainImage" alt="Glavna slika" (click)="selectImage(space.mainImage)" />
+            @for (img of space.gallery; track img) {
+              <img class="gallery-thumb" [class.active]="selectedImage === img" [src]="img" alt="Galerija" (click)="selectImage(img)" />
+            }
           </div>
-          <button type="submit" [disabled]="!canComment || isBanned || !commentText.trim()">Pošalji komentar</button>
-        </form>
+        </div>
+
+        <div class="detail-card">
+          <h2>Lokacija</h2>
+          <div id="space-map" class="map-container"></div>
+        </div>
       </div>
-    }
 
-    <app-manager-calendar
-      [spaceId]="spaceId"
-      [searchType]="searchType"
-      [isLoggedIn]="isLoggedIn"
-      [isMember]="isMember"
-      [isBanned]="isBanned">
-    </app-manager-calendar>
+      <div class="cards-grid">
+        @if (lastComments.length > 0) {
+          <div class="detail-card">
+            <h2>Poslednje recenzije</h2>
+            <div class="reviews-list">
+              @for (comment of lastComments; track comment._id) {
+                <div class="review-item" [class.own-review]="isCurrentUserComment(comment)">
+                  <div class="review-header">
+                    <span class="review-username">{{ comment.username }}</span>
+                    <span class="review-date">{{ comment.createdAt | date:'dd.MM.yyyy. HH:mm' }}</span>
+                  </div>
+                  <p class="review-text">{{ comment.text }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
 
-    <p><a routerLink="/">Nazad na početnu</a></p>
-  </div>
-}
+        @if (isLoggedIn && isMember) {
+          <div class="detail-card">
+            <h2>Ostavite komentar</h2>
+            @if (interactionMessage) {
+              <p class="interaction-message">{{ interactionMessage }}</p>
+            }
+            <form class="comment-form" (ngSubmit)="onSubmitComment()">
+              <textarea [(ngModel)]="commentText" name="commentText" rows="4" placeholder="Unesite komentar..." [disabled]="!canComment || isBanned"></textarea>
+              <button class="submit-btn" type="submit" [disabled]="!canComment || isBanned || !commentText.trim()">Pošalji komentar</button>
+            </form>
+          </div>
+        }
+      </div>
+
+      <app-manager-calendar
+        [spaceId]="spaceId"
+        [searchType]="searchType"
+        [isLoggedIn]="isLoggedIn"
+        [isMember]="isMember"
+        [isBanned]="isBanned">
+      </app-manager-calendar>
+
+    </div>
+  }
+
+  <app-footer></app-footer>
+</div>

@@ -1,0 +1,289 @@
+/* Calendar Card */
+:host {
+  display: block;
+  margin-bottom: 28px;
+}
+
+.calendar-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+.calendar-card h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 18px;
+}
+
+/* Element Navigation */
+.element-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.element-nav span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.element-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  margin: 0 0 18px;
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  background: #f0f0f5;
+  color: #333;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: #e4e4ee;
+}
+
+.nav-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Capacity Info */
+.capacity-info {
+  font-size: 14px;
+  color: #555;
+  text-align: center;
+  margin: 0 0 18px;
+  background: #f8f9ff;
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+
+.capacity-info strong {
+  color: #667eea;
+  font-weight: 700;
+}
+
+/* Week Navigation */
+.week-nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.week-btn {
+  padding: 9px 20px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.week-btn:hover {
+  opacity: 0.9;
+}
+
+.week-btn:active {
+  transform: scale(0.97);
+}
+
+/* Calendar Wrapper */
+.calendar-wrapper {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #eee;
+}
+
+/* Legend */
+.calendar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #555;
+  font-weight: 500;
+}
+
+.legend-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.legend-confirmed {
+  background: #27ae60;
+}
+
+.legend-pending {
+  background: #f39c12;
+}
+
+.legend-full {
+  background: #e74c3c;
+}
+
+/* Selection Info */
+.selection-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  background: #f8f9ff;
+  padding: 16px;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.selection-info p {
+  font-size: 14px;
+  color: #333;
+  margin: 0;
+  font-weight: 500;
+}
+
+.selection-info strong {
+  color: #667eea;
+}
+
+.reserve-btn {
+  padding: 10px 28px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.reserve-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.reserve-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.reserve-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Reservation Message */
+.reservation-message {
+  font-size: 13px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 3px solid #667eea;
+  background: #f8f9ff;
+  color: #333;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .calendar-card {
+    padding: 24px 18px;
+    border-radius: 12px;
+  }
+
+  .calendar-card h2 {
+    font-size: 19px;
+  }
+
+  .element-nav {
+    gap: 10px;
+  }
+
+  .nav-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .week-btn {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+
+  .selection-info {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-card {
+    padding: 20px 14px;
+    border-radius: 10px;
+  }
+
+  .calendar-card h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  .element-nav {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .week-nav {
+    gap: 8px;
+  }
+
+  .week-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    flex: 1;
+  }
+
+  .reserve-btn {
+    width: 100%;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .calendar-card {
+    padding: 16px 12px;
+  }
+}
