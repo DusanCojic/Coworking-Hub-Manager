@@ -119,9 +119,7 @@ export class ReservationService {;
     async getCalendarEvents(spaceId: string, elementId: string | null, start: Date, end: Date, type?: string) {
         const query: any = {
             spaceId,
-            status: { $ne: 'canceled' },
-            startTime: { $lt: end },
-            endTime: { $gt: start }
+            status: { $ne: 'canceled' }
         };
 
         if (elementId) {
@@ -131,7 +129,18 @@ export class ReservationService {;
             query.elementId = { $in: elements.map(e => e._id) };
         }
 
-        return await ReservationModel.find(query).select('startTime endTime status elementId');
+        const reservations = await ReservationModel.find(query).select('startTime endTime status elementId');
+
+        return reservations.filter((reservation: any) => {
+            const reservationStart = new Date(reservation.startTime);
+            const reservationEnd = new Date(reservation.endTime);
+
+            if (Number.isNaN(reservationStart.getTime()) || Number.isNaN(reservationEnd.getTime())) {
+                return false;
+            }
+
+            return reservationStart < end && reservationEnd > start;
+        });
     }
 
     async getMemberReservations(memberId: string) {

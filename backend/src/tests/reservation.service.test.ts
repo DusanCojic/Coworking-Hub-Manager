@@ -321,19 +321,22 @@ test('ReservationService - getCalendarEvents', async (t) => {
         const s = validId();
         const e = validId();
         const start = new Date();
-        const end = new Date();
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
         (ReservationModel.find as any) = (query: any) => {
             assert.deepStrictEqual(query, {
                 spaceId: s,
                 elementId: e,
-                status: { $ne: 'canceled' },
-                startTime: { $lt: end },
-                endTime: { $gt: start }
+                status: { $ne: 'canceled' }
             });
-            return { select: (_: any) => ['ok'] };
+            return {
+                select: (_: any) => [
+                    { startTime: new Date(start.getTime() + 5 * 60 * 1000), endTime: new Date(start.getTime() + 25 * 60 * 1000) },
+                    { startTime: new Date(end.getTime() + 5 * 60 * 1000), endTime: new Date(end.getTime() + 30 * 60 * 1000) }
+                ]
+            };
         };
         const res = await service.getCalendarEvents(s, e, start, end);
-        assert.deepStrictEqual(res, ['ok']);
+        assert.strictEqual(res.length, 1);
         ReservationModel.find = origResFind;
     });
 
@@ -342,7 +345,7 @@ test('ReservationService - getCalendarEvents', async (t) => {
         const el1 = new mongoose.Types.ObjectId();
         const el2 = new mongoose.Types.ObjectId();
         const start = new Date();
-        const end = new Date();
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
         (SpaceElementModel.find as any) = async (query: any) => {
             assert.strictEqual(query.spaceId, s);
             assert.strictEqual(query.type, 'open_space');
@@ -352,12 +355,15 @@ test('ReservationService - getCalendarEvents', async (t) => {
             assert.strictEqual(query.spaceId, s);
             assert.deepStrictEqual(query.elementId, { $in: [el1, el2] });
             assert.deepStrictEqual(query.status, { $ne: 'canceled' });
-            assert.deepStrictEqual(query.startTime, { $lt: end });
-            assert.deepStrictEqual(query.endTime, { $gt: start });
-            return { select: (_: any) => ['ok'] };
+            return {
+                select: (_: any) => [
+                    { startTime: new Date(start.getTime() + 10 * 60 * 1000), endTime: new Date(start.getTime() + 20 * 60 * 1000) },
+                    { startTime: new Date(end.getTime() + 10 * 60 * 1000), endTime: new Date(end.getTime() + 20 * 60 * 1000) }
+                ]
+            };
         };
         const res = await service.getCalendarEvents(s, null, start, end, 'open_space');
-        assert.deepStrictEqual(res, ['ok']);
+        assert.strictEqual(res.length, 1);
         SpaceElementModel.find = origElFind;
         ReservationModel.find = origResFind;
     });
