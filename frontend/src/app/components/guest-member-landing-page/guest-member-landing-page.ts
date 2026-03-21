@@ -3,12 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SpaceService } from '../../services/space.service';
 import { AuthService } from '../../services/auth.service';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 @Component({
   selector: 'app-guest-member-landing-page',
   standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './guest-member-landing-page.html'
+  imports: [FormsModule, RouterLink, HeaderComponent, FooterComponent],
+  templateUrl: './guest-member-landing-page.html',
+  styleUrl: './guest-member-landing-page.css'
 })
 export class GuestMemberLandingPageComponent implements OnInit {
   totalSpaces = 0;
@@ -53,16 +56,17 @@ export class GuestMemberLandingPageComponent implements OnInit {
     this.authService.logout();
   }
 
-  toggleCitySelection(event: MouseEvent, city: string): void {
-    event.preventDefault();
-
-    const cityIndex = this.selectedCities.indexOf(city);
-    if (cityIndex >= 0) {
-      this.selectedCities = this.selectedCities.filter(selectedCity => selectedCity !== city);
-      return;
+  addCity(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const city = select.value;
+    if (city && !this.selectedCities.includes(city)) {
+      this.selectedCities = [...this.selectedCities, city];
     }
+    select.value = '';
+  }
 
-    this.selectedCities = [...this.selectedCities, city];
+  removeCity(city: string): void {
+    this.selectedCities = this.selectedCities.filter(c => c !== city);
   }
 
   onTypeChange(type: 'open_space' | 'office' | 'conference_room'): void {

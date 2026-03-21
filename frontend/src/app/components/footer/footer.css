@@ -1,0 +1,22 @@
+.app-footer {
+  text-align: center;
+  padding: 20px 16px;
+  margin-top: 12px;
+}
+
+.app-footer p {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+@media (max-width: 480px) {
+  .app-footer {
+    padding: 16px 12px;
+  }
+
+  .app-footer p {
+    font-size: 12px;
+  }
+}

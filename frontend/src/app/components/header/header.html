@@ -1,0 +1,12 @@
+<header class="app-header">
+  <a class="header-logo" routerLink="/">Coworking Hub Manager</a>
+  <nav class="header-nav">
+    @if (isLoggedIn) {
+      <a class="nav-link" routerLink="/profile">Profil</a>
+      <button class="nav-btn" (click)="logout()">Odjavi se</button>
+    } @else {
+      <a class="nav-link" routerLink="/login">Prijavi se</a>
+      <a class="nav-link nav-link-accent" routerLink="/register">Registruj se</a>
+    }
+  </nav>
+</header>

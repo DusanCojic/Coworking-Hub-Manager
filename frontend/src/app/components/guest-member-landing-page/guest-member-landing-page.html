@@ -1,21 +1,11 @@
-<div>
-  <h1>Coworking Hub Manager</h1>
+<div class="landing-page">
+  <app-header></app-header>
 
-  @if (isLoggedIn) {
-    <div>
-      <a routerLink="/profile">Profil</a>
-      <button (click)="logout()">Odjavi se</button>
-    </div>
-  }
+  <div class="landing-content">
 
-  <div>
-    <h2>Statistika</h2>
-    <p>Ukupan broj prostora: {{ totalSpaces }}</p>
-  </div>
-
-  <div>
+  <div class="landing-card">
     <h2>TOP 5 prostora</h2>
-    <table>
+    <table class="landing-table">
       <thead>
         <tr>
           <th>Naziv</th>
@@ -32,39 +22,49 @@
             <td>{{ space.city }}</td>
             <td>{{ space.address }}</td>
             <td>{{ space.likes }}</td>
-            <td><a [routerLink]="'/space/' + space._id">DETALJI</a></td>
+            <td><a class="detail-link" [routerLink]="'/space/' + space._id">DETALJI</a></td>
           </tr>
         }
       </tbody>
     </table>
   </div>
 
-  <div>
-    <h2>Pretraga prostora</h2>
-    <form (ngSubmit)="onSearch()">
-      <div>
-        <label for="searchName">Naziv</label>
-        <input id="searchName" type="text" [(ngModel)]="searchName" name="searchName" placeholder="Unesite naziv prostora" />
-      </div>
+  <div class="landing-card">
+    <div class="search-header">
+      <h2>Pretraga prostora</h2>
+      <span class="total-spaces">Ukupan broj prostora: <strong>{{ totalSpaces }}</strong></span>
+    </div>
+    <form class="search-form" (ngSubmit)="onSearch()">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="searchName">Naziv</label>
+          <input id="searchName" type="text" [(ngModel)]="searchName" name="searchName" placeholder="Unesite naziv prostora" />
+        </div>
 
-      <div>
-        <label for="searchCities">Gradovi</label>
-        <select id="searchCities" multiple>
-          @for (city of cities; track city) {
-            <option
-              [value]="city"
-              [selected]="selectedCities.includes(city)"
-              (mousedown)="toggleCitySelection($event, city)">
-              {{ city }}
-            </option>
+        <div class="form-group">
+          <label for="searchCities">Grad</label>
+          <select id="searchCities" (change)="addCity($event)">
+            <option value="" selected>{{ selectedCities.length > 0 ? selectedCities.join(', ') : 'Svi gradovi' }}</option>
+            @for (city of cities; track city) {
+              @if (!selectedCities.includes(city)) {
+                <option [value]="city">{{ city }}</option>
+              }
+            }
+          </select>
+          @if (selectedCities.length > 0) {
+            <div class="city-chips">
+              @for (city of selectedCities; track city) {
+                <span class="city-chip">{{ city }} <button type="button" (click)="removeCity(city)">&times;</button></span>
+              }
+            </div>
           }
-        </select>
+        </div>
       </div>
 
       @if (isLoggedIn) {
-        <div>
+        <div class="form-group">
           <label>Tip prostora</label>
-          <div>
+          <div class="checkbox-group">
             <label>
               <input type="checkbox"
                 [checked]="selectedType === 'open_space'"
@@ -90,30 +90,30 @@
         </div>
 
         @if (selectedType === 'office') {
-          <div>
+          <div class="form-group">
             <label for="capacity">Kapacitet (broj osoba)</label>
             <input id="capacity" type="number" [(ngModel)]="capacity" name="capacity" min="1" placeholder="Unesite kapacitet" />
           </div>
         }
       }
 
-      <button type="submit">Pretraži</button>
+      <button class="search-btn" type="submit">Pretraži</button>
     </form>
   </div>
 
   @if (searchResults.length > 0) {
-    <div>
+    <div class="landing-card">
       <h2>Rezultati pretrage</h2>
-      <table>
+      <table class="landing-table">
         <thead>
           <tr>
-            <th (click)="sortBy('name')">
+            <th class="sortable" (click)="sortBy('name')">
               Naziv
               @if (sortColumn === 'name') {
                 {{ sortDirection === 'asc' ? '▲' : '▼' }}
               }
             </th>
-            <th (click)="sortBy('city')">
+            <th class="sortable" (click)="sortBy('city')">
               Grad
               @if (sortColumn === 'city') {
                 {{ sortDirection === 'asc' ? '▲' : '▼' }}
@@ -131,7 +131,7 @@
               <td>{{ space.city }}</td>
               <td>{{ space.address }}</td>
               <td>{{ space.pricePerHour }} RSD</td>
-              <td><a [routerLink]="'/space/' + space._id" [queryParams]="selectedType ? { type: selectedType } : {}">DETALJI</a></td>
+              <td><a class="detail-link" [routerLink]="'/space/' + space._id" [queryParams]="selectedType ? { type: selectedType } : {}">DETALJI</a></td>
             </tr>
           }
         </tbody>
@@ -139,9 +139,7 @@
     </div>
   }
 
-  @if (!isLoggedIn) {
-    <div>
-      <p><a routerLink="/login">Prijavi se</a> | <a routerLink="/register">Registruj se</a></p>
-    </div>
-  }
+  </div>
+
+  <app-footer></app-footer>
 </div>
