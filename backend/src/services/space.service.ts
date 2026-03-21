@@ -103,12 +103,26 @@ export class SpaceService {
         const space = await SpaceModel.findById(spaceId);
         if (!space) throw new Error("Prostor nije pronađen.");
 
+        const manager = await UserModel.findById(space.managerId, 'firstName lastName username');
+
         const lastComments = await ReviewModel.find({ spaceId: space._id })
             .sort({ createdAt: -1 })
             .limit(10);
 
+        const transformedSpace = this.transformSpace(space);
+        const managerData = manager
+            ? {
+                id: manager._id,
+                fullName: `${manager.firstName} ${manager.lastName}`.trim(),
+                username: manager.username
+            }
+            : null;
+
         return {
-            space: this.transformSpace(space),
+            space: {
+                ...transformedSpace,
+                manager: managerData
+            },
             lastComments
         };
     }

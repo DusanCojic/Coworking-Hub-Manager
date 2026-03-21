@@ -4,6 +4,7 @@
     <p>{{ space.city }}, {{ space.address }}</p>
     <p>{{ space.description }}</p>
     <p>Kompanija: {{ space.companyName }}</p>
+    <p>Menadžer prostora: {{ space.manager?.fullName || 'Nije dostupno' }}</p>
     <p>Cena po satu: {{ space.pricePerHour }} RSD</p>
     <p>Lajkovi: {{ space.likes }} | Dislajkovi: {{ space.dislikes }}</p>
 

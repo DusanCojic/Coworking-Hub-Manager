@@ -327,7 +327,8 @@ test('ReservationService - getCalendarEvents', async (t) => {
                 spaceId: s,
                 elementId: e,
                 status: { $ne: 'canceled' },
-                startTime: { $gte: start, $lte: end }
+                startTime: { $lt: end },
+                endTime: { $gt: start }
             });
             return { select: (_: any) => ['ok'] };
         };
@@ -351,6 +352,8 @@ test('ReservationService - getCalendarEvents', async (t) => {
             assert.strictEqual(query.spaceId, s);
             assert.deepStrictEqual(query.elementId, { $in: [el1, el2] });
             assert.deepStrictEqual(query.status, { $ne: 'canceled' });
+            assert.deepStrictEqual(query.startTime, { $lt: end });
+            assert.deepStrictEqual(query.endTime, { $gt: start });
             return { select: (_: any) => ['ok'] };
         };
         const res = await service.getCalendarEvents(s, null, start, end, 'open_space');

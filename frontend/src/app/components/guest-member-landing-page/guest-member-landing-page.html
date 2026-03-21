@@ -49,9 +49,14 @@
 
       <div>
         <label for="searchCities">Gradovi</label>
-        <select id="searchCities" multiple (change)="onCitySelectionChange($event)">
+        <select id="searchCities" multiple>
           @for (city of cities; track city) {
-            <option [value]="city">{{ city }}</option>
+            <option
+              [value]="city"
+              [selected]="selectedCities.includes(city)"
+              (mousedown)="toggleCitySelection($event, city)">
+              {{ city }}
+            </option>
           }
         </select>
       </div>

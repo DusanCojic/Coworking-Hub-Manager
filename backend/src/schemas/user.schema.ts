@@ -15,8 +15,8 @@ const userSchema = new Schema({
   status: { type: String, enum: ['pending', 'active', 'rejected'], default: 'pending' },
   companyName: { type: String },
   companyAddress: { type: String },
-  companyId: { type: String, sparse: true, unique: true },
-  pib: { type: String, sparse: true, unique: true }
+  companyId: { type: String },
+  pib: { type: String }
 });
 
 export const UserModel: Model<IUserDocument> = mongoose.model<IUserDocument>('User', userSchema);

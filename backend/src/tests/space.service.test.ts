@@ -182,16 +182,30 @@ test('SpaceService - getSpaceDetails', async (t) => {
         const fakeSpace = { _id: '1', name: 'X', mainImage: '/foo.jpg', gallery: [] };
 
         (SpaceModel.findById as any) = async () => fakeSpace;
+        (UserModel.findById as any) = async () => ({
+            _id: 'm1',
+            firstName: 'Marko',
+            lastName: 'Marković',
+            username: 'marko.manager'
+        });
         (ReviewModel.find as any) = (query: any) => ({
             sort: (_: any) => ({ limit: async (_n: number) => [{ text: 'ok' }] })
         });
 
         const result = await service.getSpaceDetails('1');
         const expectedSpace = (service as any).transformSpace(fakeSpace);
-        assert.deepStrictEqual(result.space, expectedSpace);
+        assert.deepStrictEqual(result.space, {
+            ...expectedSpace,
+            manager: {
+                id: 'm1',
+                fullName: 'Marko Marković',
+                username: 'marko.manager'
+            }
+        });
         assert.deepStrictEqual(result.lastComments, [{ text: 'ok' }]);
 
         SpaceModel.findById = originalFindById;
+        UserModel.findById = originalUserFindById;
         ReviewModel.find = originalReviewFind;
     });
 });

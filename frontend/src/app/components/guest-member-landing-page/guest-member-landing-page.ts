@@ -53,9 +53,16 @@ export class GuestMemberLandingPageComponent implements OnInit {
     this.authService.logout();
   }
 
-  onCitySelectionChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this.selectedCities = Array.from(select.selectedOptions).map(opt => opt.value);
+  toggleCitySelection(event: MouseEvent, city: string): void {
+    event.preventDefault();
+
+    const cityIndex = this.selectedCities.indexOf(city);
+    if (cityIndex >= 0) {
+      this.selectedCities = this.selectedCities.filter(selectedCity => selectedCity !== city);
+      return;
+    }
+
+    this.selectedCities = [...this.selectedCities, city];
   }
 
   onTypeChange(type: 'open_space' | 'office' | 'conference_room'): void {
