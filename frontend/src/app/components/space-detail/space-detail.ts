@@ -1,6 +1,7 @@
 import { Component, OnInit, AfterViewChecked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
 import { SpaceService } from '../../services/space.service';
 import { AuthService } from '../../services/auth.service';
 import { ManagerCalendarComponent } from '../reservation-calendar/reservation-calendar';
@@ -10,7 +11,7 @@ declare var L: any;
 @Component({
   selector: 'app-space-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, ManagerCalendarComponent],
+  imports: [RouterLink, FormsModule, ManagerCalendarComponent, DatePipe],
   templateUrl: './space-detail.html'
 })
 export class SpaceDetailComponent implements OnInit, AfterViewChecked {

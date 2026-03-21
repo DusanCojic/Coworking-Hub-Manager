@@ -44,6 +44,7 @@
                [style.padding]="isCurrentUserComment(comment) ? '8px' : '0'"
                [style.border-radius]="isCurrentUserComment(comment) ? '6px' : '0'">
             <p><strong>{{ comment.username }}</strong></p>
+            <p>{{ comment.createdAt | date:'dd.MM.yyyy. HH:mm' }}</p>
             <p>{{ comment.text }}</p>
           </div>
         }
