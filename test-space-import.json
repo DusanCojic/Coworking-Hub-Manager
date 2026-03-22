@@ -1,0 +1,19 @@
+{
+  "name": "TechHub Beograd",
+  "city": "Beograd",
+  "address": "Knez Mihailova 25",
+  "description": "Moderan coworking prostor u centru Beograda sa brzim internetom, klimom i besplatnom kafom. Idealan za freelancere, startape i male timove.",
+  "pricePerHour": 500,
+  "maxViolations": 3,
+  "locationLat": 44.8176,
+  "locationLng": 20.4569,
+  "openSpaceDesks": 20,
+  "offices": [
+    { "name": "Kancelarija A1", "capacity": 4 },
+    { "name": "Kancelarija B2", "capacity": 6 }
+  ],
+  "conferenceRooms": [
+    { "name": "Sala Tesla", "equipment": "Projektor, whiteboard, video konferencija" },
+    { "name": "Sala Pupin", "equipment": "TV ekran, whiteboard" }
+  ]
+}
