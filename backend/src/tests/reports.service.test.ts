@@ -4,9 +4,11 @@ import assert from 'node:assert';
 import { ReportsService } from '../services/reports.service';
 import { SpaceModel } from '../schemas/space.schema';
 import { ReservationModel } from '../schemas/reservation.schema';
+import { SpaceElementModel } from '../schemas/space-element.schema';
 
 const originalSpaceFind = SpaceModel.find;
-const originalResCount = ReservationModel.countDocuments;
+const originalResFind = ReservationModel.find;
+const originalElementFind = SpaceElementModel.find;
 
 
 test('ReportsService - generateMonthlyPdf', async (t) => {
@@ -14,10 +16,47 @@ test('ReportsService - generateMonthlyPdf', async (t) => {
 
     await t.test('generates a buffer containing header text and data', async () => {
         (SpaceModel.find as any) = (query: any) => ({ select: (_: any) => [ { _id: 'a', name: 'AAA' }, { _id: 'b', name: 'BBB' } ] });
-        (ReservationModel.countDocuments as any) = async (q: any) => {
-            if (q.spaceId === 'a') return 1;   // percent 5
-            if (q.spaceId === 'b') return 30;  // percent cap 100
-            return 0;
+
+        (SpaceElementModel.find as any) = (q: any) => ({
+            select: (_: any) => {
+                if (q.spaceId === 'a') {
+                    return [
+                        { _id: 'elA1', type: 'open_space', capacity: 10 }
+                    ];
+                }
+
+                if (q.spaceId === 'b') {
+                    return [
+                        { _id: 'elB1', type: 'office', capacity: 4 }
+                    ];
+                }
+
+                return [];
+            }
+        });
+
+        (ReservationModel.find as any) = async (q: any) => {
+            if (q.spaceId === 'a') {
+                return [
+                    {
+                        elementId: 'elA1',
+                        startTime: new Date('2025-05-10T10:00:00.000Z'),
+                        endTime: new Date('2025-05-10T12:00:00.000Z')
+                    }
+                ];
+            }
+
+            if (q.spaceId === 'b') {
+                return [
+                    {
+                        elementId: 'elB1',
+                        startTime: new Date('2025-05-12T09:00:00.000Z'),
+                        endTime: new Date('2025-05-12T11:00:00.000Z')
+                    }
+                ];
+            }
+
+            return [];
         };
 
         const buf = await service.generateMonthlyPdf(5, 2025);
@@ -26,7 +65,8 @@ test('ReportsService - generateMonthlyPdf', async (t) => {
         assert.ok(str.length > 0);
 
         SpaceModel.find = originalSpaceFind;
-        ReservationModel.countDocuments = originalResCount;
+        ReservationModel.find = originalResFind;
+        SpaceElementModel.find = originalElementFind;
     });
 
     await t.test('propagates error when space lookup fails', async () => {
@@ -38,14 +78,18 @@ test('ReportsService - generateMonthlyPdf', async (t) => {
         SpaceModel.find = originalSpaceFind;
     });
 
-    await t.test('propagates error from countDocuments', async () => {
+    await t.test('propagates error from reservations lookup', async () => {
         (SpaceModel.find as any) = (query: any) => ({ select: (_: any) => [ { _id: 'x', name: 'X' } ] });
-        (ReservationModel.countDocuments as any) = async () => { throw new Error('count error'); };
+        (SpaceElementModel.find as any) = () => ({ select: (_: any) => [ { _id: 'elX', type: 'office', capacity: 2 } ] });
+        (ReservationModel.find as any) = async () => { throw new Error('find error'); };
+
         await assert.rejects(
             async () => await service.generateMonthlyPdf(12, 2022),
-            { message: 'count error' }
+            { message: 'find error' }
         );
+
         SpaceModel.find = originalSpaceFind;
-        ReservationModel.countDocuments = originalResCount;
+        ReservationModel.find = originalResFind;
+        SpaceElementModel.find = originalElementFind;
     });
 });
