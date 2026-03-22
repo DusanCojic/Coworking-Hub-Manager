@@ -209,6 +209,8 @@
 /* Tables */
 .table-wrapper {
   overflow-x: auto;
+  overflow-y: auto;
+  max-height: 400px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -227,6 +229,10 @@
   padding: 10px 12px;
   border-bottom: 2px solid #f0f0f0;
   white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
 }
 
 .landing-table thead th.sortable {

@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { SpaceService } from '../../services/space.service';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 type SpaceElementType = 'open_space' | 'office' | 'conference_room';
 
@@ -33,7 +35,7 @@ interface SpaceFormInput {
 @Component({
   selector: 'app-edit-space',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, HeaderComponent, FooterComponent],
   templateUrl: './edit-space.html',
   styleUrl: './edit-space.css'
 })

@@ -10,7 +10,7 @@ const userSchema = new Schema({
   lastName: { type: String, required: true },
   phone: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  profilePicture: { type: String, default: '/uploads/profile_images/default.png' },
+  profilePicture: { type: String, default: '/uploads/profile_images/default.jpg' },
   role: { type: String, enum: ['member', 'manager', 'admin'], required: true },
   status: { type: String, enum: ['pending', 'active', 'rejected'], default: 'pending' },
   companyName: { type: String },

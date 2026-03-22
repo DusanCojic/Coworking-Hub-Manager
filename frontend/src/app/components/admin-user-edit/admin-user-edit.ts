@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../../services/user.service';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 interface AdminUser {
   _id: string;
@@ -20,7 +22,7 @@ interface AdminUser {
 @Component({
   selector: 'app-admin-user-edit',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, HeaderComponent, FooterComponent],
   templateUrl: './admin-user-edit.html',
   styleUrl: './admin-user-edit.css'
 })

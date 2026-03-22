@@ -7,11 +7,13 @@ import { SpaceService } from '../../services/space.service';
 import { ReservationService } from '../../services/reservation.service';
 import { ReportsService } from '../../services/reports.service';
 import { ManagerCalenderComponent } from '../manager-calender/manager-calender';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 @Component({
   selector: 'app-manager-landing-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, FormsModule, ManagerCalenderComponent],
+  imports: [RouterLink, DatePipe, FormsModule, ManagerCalenderComponent, HeaderComponent, FooterComponent],
   templateUrl: './manager-landing-page.html',
   styleUrl: './manager-landing-page.css'
 })

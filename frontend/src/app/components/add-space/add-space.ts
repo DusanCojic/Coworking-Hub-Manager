@@ -2,6 +2,8 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SpaceService } from '../../services/space.service';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 
 type SpaceElementType = 'open_space' | 'office' | 'conference_room';
 
@@ -34,7 +36,7 @@ interface SpaceFormInput {
 @Component({
   selector: 'app-add-space',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, HeaderComponent, FooterComponent],
   templateUrl: './add-space.html',
   styleUrl: './add-space.css'
 })

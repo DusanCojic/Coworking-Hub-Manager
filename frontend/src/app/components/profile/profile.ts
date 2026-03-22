@@ -3,13 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { HeaderComponent } from '../header/header';
+import { FooterComponent } from '../footer/footer';
 import { UserService } from '../../services/user.service';
 import { ReservationService } from '../../services/reservation.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, HeaderComponent, FooterComponent],
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })
